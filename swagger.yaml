@@ -1,0 +1,5810 @@
+---
+openapi: 3.1.0
+info:
+  title: Customer Visits API
+  version: 0.1.0
+paths:
+  "/v1/health":
+    get:
+      tags:
+        - Health & Monitoring
+      summary: Health
+      operationId: health_v1_health_get
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  "/v1/health/milvus":
+    get:
+      tags:
+        - Health & Monitoring
+      summary: Health Milvus
+      description: Get Milvus connection health status
+      operationId: health_milvus_v1_health_milvus_get
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  "/v1/health/face-processing":
+    get:
+      tags:
+        - Health & Monitoring
+      summary: Health Face Processing
+      description: Check if face processing dependencies are available.
+      operationId: health_face_processing_v1_health_face_processing_get
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  "/v1/auth/token":
+    post:
+      tags:
+        - Authentication
+      summary: Issue Token
+      operationId: issue_token_v1_auth_token_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TokenRequest"
+        required: true
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TokenResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/auth/switch-view":
+    post:
+      tags:
+        - Authentication
+      summary: Switch View
+      description: Switch view for system admins (global vs tenant view)
+      operationId: switch_view_v1_auth_switch_view_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ViewSwitchRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TokenResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/me":
+    get:
+      tags:
+        - Authentication
+      summary: Get Current User Info
+      operationId: get_current_user_info_v1_me_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/UserResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/me/password":
+    put:
+      tags:
+        - Authentication
+      summary: Change My Password
+      description: Change current user's password (requires current password)
+      operationId: change_my_password_v1_me_password_put
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UserPasswordUpdate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/users":
+    get:
+      tags:
+        - Authentication
+      summary: List Users
+      description: List all users (system admin only)
+      operationId: list_users_v1_users_get
+      parameters:
+        - name: skip
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            title: Skip
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            title: Limit
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/UserResponse"
+                title: Response List Users V1 Users Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    post:
+      tags:
+        - Authentication
+      summary: Create User
+      description: Create a new user (system admin only)
+      operationId: create_user_v1_users_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UserCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/UserResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/users/{user_id}":
+    get:
+      tags:
+        - Authentication
+      summary: Get User
+      description: Get user by ID (system admin only)
+      operationId: get_user_v1_users__user_id__get
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: User Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/UserResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    put:
+      tags:
+        - Authentication
+      summary: Update User
+      description: Update user (system admin only)
+      operationId: update_user_v1_users__user_id__put
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: User Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/UserResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    delete:
+      tags:
+        - Authentication
+      summary: Delete User
+      description: Delete user (system admin only)
+      operationId: delete_user_v1_users__user_id__delete
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: User Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/users/{user_id}/password":
+    put:
+      tags:
+        - Authentication
+      summary: Change User Password
+      description: Change user password (system admin only)
+      operationId: change_user_password_v1_users__user_id__password_put
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: User Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UserPasswordUpdate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/users/{user_id}/toggle-status":
+    put:
+      tags:
+        - Authentication
+      summary: Toggle User Status
+      description: Toggle user active status (system admin only)
+      operationId: toggle_user_status_v1_users__user_id__toggle_status_put
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: User Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/api-keys":
+    get:
+      tags:
+        - Authentication
+      summary: List Api Keys
+      description: List API keys for current user's tenant
+      operationId: list_api_keys_v1_api_keys_get
+      parameters:
+        - name: skip
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            title: Skip
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            title: Limit
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/ApiKeyResponse"
+                title: Response List Api Keys V1 Api Keys Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    post:
+      tags:
+        - Authentication
+      summary: Create Api Key
+      description: Create a new API key
+      operationId: create_api_key_v1_api_keys_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ApiKeyCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiKeyCreateResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/api-keys/{key_id}":
+    get:
+      tags:
+        - Authentication
+      summary: Get Api Key
+      description: Get API key by ID
+      operationId: get_api_key_v1_api_keys__key_id__get
+      parameters:
+        - name: key_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Key Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiKeyResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    put:
+      tags:
+        - Authentication
+      summary: Update Api Key
+      description: Update API key
+      operationId: update_api_key_v1_api_keys__key_id__put
+      parameters:
+        - name: key_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Key Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ApiKeyUpdate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiKeyResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    delete:
+      tags:
+        - Authentication
+      summary: Delete Api Key
+      description: Delete API key
+      operationId: delete_api_key_v1_api_keys__key_id__delete
+      parameters:
+        - name: key_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Key Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/tenants":
+    get:
+      tags:
+        - Tenant Management
+      summary: List Tenants
+      operationId: list_tenants_v1_tenants_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/TenantResponse"
+                title: Response List Tenants V1 Tenants Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    post:
+      tags:
+        - Tenant Management
+      summary: Create Tenant
+      operationId: create_tenant_v1_tenants_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TenantCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TenantResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/tenants/{tenant_id}":
+    get:
+      tags:
+        - Tenant Management
+      summary: Get Tenant
+      operationId: get_tenant_v1_tenants__tenant_id__get
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Tenant Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TenantResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    put:
+      tags:
+        - Tenant Management
+      summary: Update Tenant
+      operationId: update_tenant_v1_tenants__tenant_id__put
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Tenant Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TenantUpdate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TenantResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    delete:
+      tags:
+        - Tenant Management
+      summary: Delete Tenant
+      operationId: delete_tenant_v1_tenants__tenant_id__delete
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Tenant Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/tenants/{tenant_id}/status":
+    patch:
+      tags:
+        - Tenant Management
+      summary: Toggle Tenant Status
+      operationId: toggle_tenant_status_v1_tenants__tenant_id__status_patch
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Tenant Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TenantStatusUpdate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TenantResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites":
+    get:
+      tags:
+        - Site Management
+      summary: List Sites
+      operationId: list_sites_v1_sites_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/SiteResponse"
+                title: Response List Sites V1 Sites Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    post:
+      tags:
+        - Site Management
+      summary: Create Site
+      operationId: create_site_v1_sites_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/SiteCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/SiteResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/cameras":
+    get:
+      tags:
+        - Camera Management
+      summary: List Cameras
+      operationId: list_cameras_v1_sites__site_id__cameras_get
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/CameraResponse"
+                title: Response List Cameras V1 Sites  Site Id  Cameras Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    post:
+      tags:
+        - Camera Management
+      summary: Create Camera
+      operationId: create_camera_v1_sites__site_id__cameras_post
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CameraCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CameraResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/cameras/{camera_id}":
+    get:
+      tags:
+        - Camera Management
+      summary: Get Camera
+      operationId: get_camera_v1_sites__site_id__cameras__camera_id__get
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CameraResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    put:
+      tags:
+        - Camera Management
+      summary: Update Camera
+      operationId: update_camera_v1_sites__site_id__cameras__camera_id__put
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CameraCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CameraResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    delete:
+      tags:
+        - Camera Management
+      summary: Delete Camera
+      operationId: delete_camera_v1_sites__site_id__cameras__camera_id__delete
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/cameras/{camera_id}/stream/start":
+    post:
+      tags:
+        - Camera Management
+      summary: Start Camera Stream
+      description: Start streaming for a specific camera
+      operationId: start_camera_stream_v1_sites__site_id__cameras__camera_id__stream_start_post
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/cameras/{camera_id}/stream/stop":
+    post:
+      tags:
+        - Camera Management
+      summary: Stop Camera Stream
+      description: Stop streaming for a specific camera
+      operationId: stop_camera_stream_v1_sites__site_id__cameras__camera_id__stream_stop_post
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/cameras/{camera_id}/processing/start":
+    post:
+      tags:
+        - Camera Management
+      summary: Start Camera Processing
+      description: Start face recognition processing for a specific camera
+      operationId: start_camera_processing_v1_sites__site_id__cameras__camera_id__processing_start_post
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/cameras/{camera_id}/processing/stop":
+    post:
+      tags:
+        - Camera Management
+      summary: Stop Camera Processing
+      description: Stop face recognition processing for a specific camera
+      operationId: stop_camera_processing_v1_sites__site_id__cameras__camera_id__processing_stop_post
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/cameras/{camera_id}/stream/status":
+    get:
+      tags:
+        - Camera Management
+      summary: Get Camera Stream Status
+      description: Get streaming status for a specific camera
+      operationId: get_camera_stream_status_v1_sites__site_id__cameras__camera_id__stream_status_get
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/streaming/status":
+    get:
+      tags:
+        - Camera Management
+      summary: Get Site Streaming Status
+      description: Get comprehensive streaming status for all cameras in a site
+      operationId: get_site_streaming_status_v1_sites__site_id__streaming_status_get
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/streaming/status-overview":
+    get:
+      tags:
+        - Camera Management
+      summary: Get Streaming Overview
+      description: Get tenant-wide streaming status overview
+      operationId: get_streaming_overview_v1_streaming_status_overview_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/sites/{site_id}/cameras/status-stream":
+    get:
+      tags:
+        - Camera Management
+      summary: Camera Status Stream
+      description: Server-Sent Events stream for real-time camera status updates
+      operationId: camera_status_stream_v1_sites__site_id__cameras_status_stream_get
+      parameters:
+        - name: site_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+        - name: access_token
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Access Token
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/streaming/cleanup":
+    post:
+      tags:
+        - Camera Management
+      summary: Cleanup All Streams
+      description:
+        Force cleanup all camera assignments and notify workers (emergency
+        use)
+      operationId: cleanup_all_streams_v1_streaming_cleanup_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/cameras/{camera_id}/stop-all-jobs":
+    post:
+      tags:
+        - Camera Management
+      summary: Stop All Camera Jobs
+      description:
+        Stop all running jobs (streaming, face recognition, etc.) for a
+        specific camera
+      operationId: stop_all_camera_jobs_v1_cameras__camera_id__stop_all_jobs_post
+      parameters:
+        - name: camera_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Camera Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/streaming/validate-devices":
+    get:
+      tags:
+        - Camera Management
+      summary: Validate Device Consistency
+      description:
+        Validate consistency between database camera device_index and actual
+        OpenCV devices
+      operationId: validate_device_consistency_v1_streaming_validate_devices_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/diagnostics/cameras":
+    get:
+      tags:
+        - Camera Management
+      summary: Run Camera Diagnostics
+      description: Run comprehensive camera diagnostic tests
+      operationId: run_camera_diagnostics_v1_diagnostics_cameras_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/devices/webcams":
+    get:
+      tags:
+        - Camera Management
+      summary: List Available Webcams
+      description: |-
+        List available webcam devices with fallback strategy:
+        1. Try to get devices from workers assigned to the site (if site_id provided)
+        2. Try to get devices from any available workers for the tenant
+        3. Return empty list with message indicating manual input required
+      operationId: list_available_webcams_v1_devices_webcams_get
+      parameters:
+        - name: site_id
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: "null"
+            title: Site Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/WebcamListResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff":
+    get:
+      tags:
+        - Staff Management
+      summary: List Staff
+      operationId: list_staff_v1_staff_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/StaffResponse"
+                title: Response List Staff V1 Staff Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    post:
+      tags:
+        - Staff Management
+      summary: Create Staff
+      operationId: create_staff_v1_staff_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StaffCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StaffResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}":
+    get:
+      tags:
+        - Staff Management
+      summary: Get Staff Member
+      operationId: get_staff_member_v1_staff__staff_id__get
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StaffResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    put:
+      tags:
+        - Staff Management
+      summary: Update Staff
+      operationId: update_staff_v1_staff__staff_id__put
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StaffCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StaffResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    delete:
+      tags:
+        - Staff Management
+      summary: Delete Staff
+      operationId: delete_staff_v1_staff__staff_id__delete
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}/faces":
+    get:
+      tags:
+        - Staff Management
+      summary: Get Staff Face Images
+      description: Get all face images for a staff member.
+      operationId: get_staff_face_images_v1_staff__staff_id__faces_get
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/StaffFaceImageResponse"
+                title: Response Get Staff Face Images V1 Staff  Staff Id  Faces Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    post:
+      tags:
+        - Staff Management
+      summary: Upload Staff Face Image
+      description: Upload a new face image for a staff member.
+      operationId: upload_staff_face_image_v1_staff__staff_id__faces_post
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StaffFaceImageCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StaffFaceImageResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}/details":
+    get:
+      tags:
+        - Staff Management
+      summary: Get Staff With Faces
+      description: Get staff details with all face images.
+      operationId: get_staff_with_faces_v1_staff__staff_id__details_get
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StaffWithFacesResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}/faces/bulk":
+    post:
+      tags:
+        - Staff Management
+      summary: Upload Multiple Staff Face Images
+      description: Upload multiple face images for a staff member with optimized processing.
+      operationId: upload_multiple_staff_face_images_v1_staff__staff_id__faces_bulk_post
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StaffFaceImageBulkCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/StaffFaceImageResponse"
+                title:
+                  Response Upload Multiple Staff Face Images V1 Staff  Staff
+                  Id  Faces Bulk Post
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}/faces/{image_id}":
+    delete:
+      tags:
+        - Staff Management
+      summary: Delete Staff Face Image
+      description: Delete a staff face image.
+      operationId: delete_staff_face_image_v1_staff__staff_id__faces__image_id__delete
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: image_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Image Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}/faces/{image_id}/recalculate":
+    put:
+      tags:
+        - Staff Management
+      summary: Recalculate Face Embedding
+      description: Recalculate face landmarks and embedding for an existing image.
+      operationId: recalculate_face_embedding_v1_staff__staff_id__faces__image_id__recalculate_put
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: image_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Image Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}/test-recognition":
+    post:
+      tags:
+        - Staff Management
+      summary: Test Face Recognition
+      description: Test face recognition accuracy by uploading a test image.
+      operationId: test_face_recognition_v1_staff__staff_id__test_recognition_post
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/FaceRecognitionTestRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/FaceRecognitionTestResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}/faces/enhanced-upload":
+    post:
+      tags:
+        - Staff Management
+      summary: Enhanced Upload Staff Face Image
+      description:
+        Upload a staff face image using enhanced processing pipeline with
+        detailed quality assessment.
+      operationId: enhanced_upload_staff_face_image_v1_staff__staff_id__faces_enhanced_upload_post
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StaffFaceImageCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StaffFaceImageResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/staff/{staff_id}/quality-assessment":
+    post:
+      tags:
+        - Staff Management
+      summary: Assess Face Image Quality
+      description: Assess the quality of a face image without uploading it.
+      operationId: assess_face_image_quality_v1_staff__staff_id__quality_assessment_post
+      parameters:
+        - name: staff_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Staff Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StaffFaceImageCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers":
+    get:
+      tags:
+        - Customer Management
+      summary: List Customers
+      operationId: list_customers_v1_customers_get
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            maximum: 1000
+            default: 100
+            title: Limit
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+            title: Offset
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/CustomerResponse"
+                title: Response List Customers V1 Customers Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    post:
+      tags:
+        - Customer Management
+      summary: Create Customer
+      operationId: create_customer_v1_customers_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CustomerCreate"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CustomerResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/{customer_id}":
+    get:
+      tags:
+        - Customer Management
+      summary: Get Customer
+      operationId: get_customer_v1_customers__customer_id__get
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Customer Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CustomerResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    delete:
+      tags:
+        - Customer Management
+      summary: Delete Customer
+      description: Delete a customer and clean up associated data.
+      operationId: delete_customer_v1_customers__customer_id__delete
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Customer Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/merge":
+    post:
+      tags:
+        - Customer Management
+      summary: Merge Customers
+      description: |-
+        Trigger a background merge of two customers; returns immediately.
+
+        Request: { primary_customer_id: int, secondary_customer_id: int, notes?: str }
+
+        Behavior:
+        - Reassign all references (visits, face images) from secondary to primary
+        - Deduplicate face images on primary by image_hash keeping best quality
+        - Delete the secondary customer record
+        - Recompute primary stats from visits
+        - Rebuild Milvus embeddings for the primary from gallery and visits (best-effort)
+        - Idempotent if secondary is already missing
+      operationId: merge_customers_v1_customers_merge_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              title: Request
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/{customer_id}/similar":
+    get:
+      tags:
+        - Customer Management
+      summary: Find Similar Customers
+      description: Return similar customers based on face embeddings using Milvus.
+      operationId: find_similar_customers_v1_customers__customer_id__similar_get
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Customer Id
+        - name: threshold
+          in: query
+          required: false
+          schema:
+            type: number
+            maximum: 1
+            minimum: 0
+            title: Threshold
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            maximum: 50
+            minimum: 1
+            default: 10
+            title: Limit
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/reconcile":
+    post:
+      tags:
+        - Customer Management
+      summary: Reconcile Customers
+      description: |-
+        Re-cluster and reconcile duplicate customers created by over-segmentation.
+
+        Strategy:
+        - For each customer, query Milvus for similar customers using MERGE_DISTANCE_THR
+        - Merge pairs where similarity >= MERGE_DISTANCE_THR (idempotent via merge endpoint)
+        - Stop at configured limit per run
+      operationId: reconcile_customers_v1_customers_reconcile_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: "{ limit?: int }"
+              default: {}
+              title: Request
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/{customer_id}/face-images":
+    get:
+      tags:
+        - Customer Management
+      summary: Get Customer Face Images
+      operationId: get_customer_face_images_v1_customers__customer_id__face_images_get
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Customer Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/{customer_id}/face-gallery-stats":
+    get:
+      tags:
+        - Customer Management
+      summary: Get Customer Face Gallery Stats
+      operationId: get_customer_face_gallery_stats_v1_customers__customer_id__face_gallery_stats_get
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Customer Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/{customer_id}/face-images/batch-delete":
+    post:
+      tags:
+        - Customer Management
+      summary: Delete Customer Face Images Batch
+      operationId: delete_customer_face_images_batch_v1_customers__customer_id__face_images_batch_delete_post
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Customer Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              title: Request
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/{customer_id}/face-images/backfill":
+    post:
+      tags:
+        - Customer Management
+      summary: Backfill Customer Face Images
+      description:
+        "Placeholder backfill: returns counts without changes to keep UI
+        functional."
+      operationId: backfill_customer_face_images_v1_customers__customer_id__face_images_backfill_post
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Customer Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/reassign-visit":
+    post:
+      tags:
+        - Customer Management
+      summary: Reassign Visit
+      description: |-
+        Reassign a single visit from one customer to another and optionally adjust embeddings.
+
+        - Updates the visit's `person_id` to `new_customer_id`.
+        - Recalculates visit_count/first_seen/last_seen for affected customers.
+        - If `update_embeddings` is true, inserts the visit's embedding for the new customer,
+          and deletes all embeddings for the old customer if they have no remaining visits.
+      operationId: reassign_visit_v1_customers_reassign_visit_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description:
+                "{ visit_id, new_customer_id, update_embeddings?: bool
+                }"
+              title: Request
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/reassign-face-image":
+    post:
+      tags:
+        - Customer Management
+      summary: Reassign Face Image
+      description: |-
+        Reassign a face image record to a different customer.
+
+        Does not directly modify Milvus since gallery images are not used for embedding insertions.
+      operationId: reassign_face_image_v1_customers_reassign_face_image_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: "{ image_id, new_customer_id }"
+              title: Request
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/bulk-merge":
+    post:
+      tags:
+        - Customer Management
+      summary: Bulk Merge Customers
+      description: |-
+        Start asynchronous bulk customer merge operation.
+
+        This endpoint accepts multiple merge operations and processes them in background.
+        Each merge operation specifies one primary customer and multiple secondary customers to merge into it.
+
+        Returns job ID immediately for tracking progress.
+        Use GET /jobs/{job_id} to check status and results.
+      operationId: bulk_merge_customers_v1_customers_bulk_merge_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description:
+                "{ merges: [{ primary_customer_id: int, secondary_customer_ids:
+                List[int] }] }"
+              title: Request
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/bulk-delete":
+    post:
+      tags:
+        - Customer Management
+      summary: Bulk Delete Customers
+      description: Delete multiple customers in a single transaction.
+      operationId: bulk_delete_customers_v1_customers_bulk_delete_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: "{ customer_ids: List[int] }"
+              title: Request
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/events/stream":
+    get:
+      tags:
+        - Customer Management
+      summary: Stream Customer Events
+      description: SSE stream for customer-related async events (merge results, etc.)
+      operationId: stream_customer_events_v1_customers_events_stream_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/events/face":
+    post:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: Process Face Event
+      operationId: process_face_event_v1_events_face_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              "$ref": "#/components/schemas/Body_process_face_event_v1_events_face_post"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/FaceEventResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/events/process-images":
+    post:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: Process Uploaded Images
+      description: |-
+        Process multiple uploaded images through the face recognition pipeline.
+        This endpoint handles raw images and performs face detection, embedding generation,
+        and customer matching/creation.
+      operationId: process_uploaded_images_v1_events_process_images_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              "$ref": "#/components/schemas/Body_process_uploaded_images_v1_events_process_images_post"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ImageProcessingResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/visits":
+    get:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: List Visits
+      operationId: list_visits_v1_visits_get
+      parameters:
+        - name: site_id
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: "null"
+            title: Site Id
+        - name: person_id
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: "null"
+            title: Person Id
+        - name: start_time
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: "null"
+            title: Start Time
+        - name: end_time
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: "null"
+            title: End Time
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            maximum: 100
+            default: 50
+            title: Limit
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            description: Cursor for pagination (visit timestamp)
+            title: Cursor
+          description: Cursor for pagination (visit timestamp)
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/VisitsPaginatedResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/visits/delete":
+    post:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: Delete Visits Async
+      description: |-
+        Start an asynchronous visit deletion operation.
+
+        This endpoint immediately returns a job ID for tracking progress.
+        Use GET /jobs/{job_id} to check the status and results.
+      operationId: delete_visits_async_v1_visits_delete_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/DeleteVisitsRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/visits/merge":
+    post:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: Merge Visits Async
+      description: |-
+        Start an asynchronous visit merge operation.
+
+        This endpoint immediately returns a job ID for tracking progress.
+        Use GET /jobs/{job_id} to check the status and results.
+
+        Rules:
+        - All visits must belong to the current tenant and exist
+        - All visits must reference the same person_id and person_type
+        - If primary_visit_id is not provided, the system will choose the visit with highest confidence
+      operationId: merge_visits_async_v1_visits_merge_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/MergeVisitsRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/visits/{visit_id}/face":
+    delete:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: Remove Visit Face Detection
+      description:
+        Remove a specific face detection visit and clean up all associated
+        data
+      operationId: remove_visit_face_detection_v1_visits__visit_id__face_delete
+      parameters:
+        - name: visit_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Visit Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/customers/{customer_id}/cleanup-low-confidence-faces":
+    post:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: Cleanup Low Confidence Faces Async
+      description: |-
+        Start an asynchronous cleanup of low-confidence face detections for a customer.
+
+        This endpoint immediately returns a job ID for tracking progress.
+        Use GET /jobs/{job_id} to check the status and results.
+      operationId: cleanup_low_confidence_faces_async_v1_customers__customer_id__cleanup_low_confidence_faces_post
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Customer Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              title: Request
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/reports/visitors":
+    get:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: Get Visitor Report
+      operationId: get_visitor_report_v1_reports_visitors_get
+      parameters:
+        - name: site_id
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: "null"
+            title: Site Id
+        - name: granularity
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^(hour|day|week|month)$"
+            default: day
+            title: Granularity
+        - name: start_date
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: "null"
+            title: Start Date
+        - name: end_date
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: "null"
+            title: End Date
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/reports/demographics":
+    get:
+      tags:
+        - Events & Detection
+        - Visits & Analytics
+      summary: Get Demographics Report
+      description: |-
+        Get visitor demographics report including visitor type breakdown and estimated demographics.
+
+        Note: Gender and age demographics are estimated based on visit patterns and customer data.
+        For more accurate demographics, integrate with face recognition demographic analysis.
+      operationId: get_demographics_report_v1_reports_demographics_get
+      parameters:
+        - name: site_id
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: "null"
+            title: Site Id
+        - name: start_date
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: "null"
+            title: Start Date
+        - name: end_date
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: "null"
+            title: End Date
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/jobs/{job_id}":
+    get:
+      tags:
+        - Background Jobs
+      summary: Get Job Status
+      description: Get status of a specific background job
+      operationId: get_job_status_v1_jobs__job_id__get
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Job Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/JobStatusResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    delete:
+      tags:
+        - Background Jobs
+      summary: Delete Job
+      description: Delete a completed background job
+      operationId: delete_job_v1_jobs__job_id__delete
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Job Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/jobs":
+    get:
+      tags:
+        - Background Jobs
+      summary: List Jobs
+      description: List all background jobs for the current tenant
+      operationId: list_jobs_v1_jobs_get
+      parameters:
+        - name: status_filter
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - "$ref": "#/components/schemas/JobStatus"
+              - type: "null"
+            title: Status Filter
+        - name: job_type_filter
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Job Type Filter
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/JobListResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/jobs/{job_id}/cancel":
+    post:
+      tags:
+        - Background Jobs
+      summary: Cancel Job
+      description: Cancel a running background job
+      operationId: cancel_job_v1_jobs__job_id__cancel_post
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Job Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/jobs/cleanup":
+    post:
+      tags:
+        - Background Jobs
+      summary: Cleanup Old Jobs
+      description: Clean up old completed jobs (admin operation)
+      operationId: cleanup_old_jobs_v1_jobs_cleanup_post
+      parameters:
+        - name: max_age_hours
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 24
+            title: Max Age Hours
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/files/upload-url":
+    post:
+      tags:
+        - File Management
+      summary: Get Upload Url
+      description: Generate a presigned URL for uploading files to MinIO
+      operationId: get_upload_url_v1_files_upload_url_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/FileUploadRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/FileUrlResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/files/download-url":
+    post:
+      tags:
+        - File Management
+      summary: Get Download Url
+      description: Generate a presigned URL for downloading files from MinIO
+      operationId: get_download_url_v1_files_download_url_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/FileDownloadRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/FileDownloadResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/files/{file_path}":
+    get:
+      tags:
+        - File Management
+      summary: Serve File
+      description: |-
+        Serve files stored in MinIO with tenant-aware access control.
+
+        Currently supports staff face images under paths like:
+        staff-faces/{tenant_id}/<filename>.{jpg|png|webp|gif}
+      operationId: serve_file_v1_files__file_path__get
+      parameters:
+        - name: file_path
+          in: path
+          required: true
+          schema:
+            type: string
+            title: File Path
+        - name: token
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Token
+        - name: access_token
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Access Token
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/workers/register":
+    post:
+      tags:
+        - workers-consolidated
+      summary: Register Worker
+      description: Register worker with hybrid storage (in-memory + database)
+      operationId: register_worker_v1_workers_register_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/WorkerRegistrationRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/workers/{worker_id}/heartbeat":
+    post:
+      tags:
+        - workers-consolidated
+      summary: Send Heartbeat
+      description: Send worker heartbeat to update status in hybrid storage
+      operationId: send_heartbeat_v1_workers__worker_id__heartbeat_post
+      parameters:
+        - name: worker_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Worker Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/WorkerHeartbeatRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/workers":
+    get:
+      tags:
+        - workers-consolidated
+      summary: List Workers
+      description:
+        List workers using hybrid storage (prioritize in-memory for real-time
+        data)
+      operationId: list_workers_v1_workers_get
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Status
+        - name: site_id
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: "null"
+            title: Site Id
+        - name: include_offline
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+            title: Include Offline
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/WorkersListResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/workers/{worker_id}":
+    get:
+      tags:
+        - workers-consolidated
+      summary: Get Worker Status
+      description: Get specific worker status from in-memory registry
+      operationId: get_worker_status_v1_workers__worker_id__get
+      parameters:
+        - name: worker_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Worker Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/WorkerStatusResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+    delete:
+      tags:
+        - workers-consolidated
+      summary: Deregister Worker
+      description: Deregister worker from both in-memory and database
+      operationId: deregister_worker_v1_workers__worker_id__delete
+      parameters:
+        - name: worker_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Worker Id
+        - name: force
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+            title: Force
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/workers/{worker_id}/camera/request":
+    post:
+      tags:
+        - workers-consolidated
+      summary: Request Camera Assignment
+      description: Request camera assignment for worker
+      operationId: request_camera_assignment_v1_workers__worker_id__camera_request_post
+      parameters:
+        - name: worker_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Worker Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+                - "$ref": "#/components/schemas/CameraAssignmentRequest"
+              default: {}
+              title: Request Data
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CameraAssignmentResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/workers/{worker_id}/shutdown/signal":
+    post:
+      tags:
+        - workers-consolidated
+      summary: Receive Stop Signal
+      description: Receive stop signal from worker during shutdown
+      operationId: receive_stop_signal_v1_workers__worker_id__shutdown_signal_post
+      parameters:
+        - name: worker_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Worker Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StopSignalRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/workers/cleanup":
+    post:
+      tags:
+        - workers-consolidated
+      summary: Cleanup Stale Workers
+      description: Cleanup stale workers from hybrid storage
+      operationId: cleanup_stale_workers_v1_workers_cleanup_post
+      parameters:
+        - name: ttl_seconds
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 300
+            title: Ttl Seconds
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/workers/stats":
+    get:
+      tags:
+        - workers-consolidated
+      summary: Get Worker Stats
+      description: Get worker statistics from in-memory registry
+      operationId: get_worker_stats_v1_workers_stats_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/webrtc/sessions/start":
+    post:
+      tags:
+        - webrtc-signaling
+      summary: Start Webrtc Session
+      description: Start new WebRTC streaming session
+      operationId: start_webrtc_session_v1_webrtc_sessions_start_post
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StreamRequestMessage"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/webrtc/sessions/{session_id}/stop":
+    post:
+      tags:
+        - webrtc-signaling
+      summary: Stop Webrtc Session
+      description: Stop WebRTC streaming session
+      operationId: stop_webrtc_session_v1_webrtc_sessions__session_id__stop_post
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Session Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/webrtc/sessions/{session_id}":
+    get:
+      tags:
+        - webrtc-signaling
+      summary: Get Session Info
+      description: Get WebRTC session information
+      operationId: get_session_info_v1_webrtc_sessions__session_id__get
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Session Id
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/webrtc/sessions":
+    get:
+      tags:
+        - webrtc-signaling
+      summary: List Sessions
+      description: List active WebRTC sessions
+      operationId: list_sessions_v1_webrtc_sessions_get
+      parameters:
+        - name: authorization
+          in: header
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Authorization
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/leases/renew":
+    post:
+      tags:
+        - lease-management
+      summary: Renew Leases
+      description: |-
+        Renew leases for worker's active cameras
+
+        Based on GPT Plan: POST /leases/renew - extend lease_expires_at for heartbeat tuples
+      operationId: renew_leases_leases_renew_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/LeaseRenewalRequest"
+        required: true
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LeaseRenewalResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/leases/reclaim":
+    post:
+      tags:
+        - lease-management
+      summary: Reclaim Expired Leases
+      description: |-
+        Reclaim expired leases (>90s as per updated GPT plan)
+
+        Based on GPT Plan: POST /leases/reclaim - cron/scheduler to mark ORPHANED when expired
+      operationId: reclaim_expired_leases_leases_reclaim_post
+      parameters:
+        - name: force
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+            title: Force
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LeaseReclaimResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/leases/status":
+    get:
+      tags:
+        - lease-management
+      summary: Get Lease Status
+      description: |-
+        Get current lease status and statistics
+
+        Optional filtering by tenant_id or worker_id
+      operationId: get_lease_status_leases_status_get
+      parameters:
+        - name: tenant_id
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Tenant Id
+        - name: worker_id
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: "null"
+            title: Worker Id
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LeaseStatusResponse"
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/leases/cleanup":
+    delete:
+      tags:
+        - lease-management
+      summary: Cleanup Terminated Leases
+      description: |-
+        Clean up old TERMINATED lease records
+
+        Removes lease records that have been in TERMINATED state for more than specified hours
+      operationId: cleanup_terminated_leases_leases_cleanup_delete
+      parameters:
+        - name: older_than_hours
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 24
+            title: Older Than Hours
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/leases/assign":
+    post:
+      tags:
+        - lease-management
+      summary: Manual Assign Camera
+      description: |-
+        Manually trigger camera assignment for a worker
+
+        Based on GPT Plan: POST /assign (internal) - picks a camera for worker_id
+      operationId: manual_assign_camera_leases_assign_post
+      parameters:
+        - name: worker_id
+          in: query
+          required: true
+          schema:
+            type: string
+            title: Worker Id
+        - name: tenant_id
+          in: query
+          required: true
+          schema:
+            type: string
+            title: Tenant Id
+        - name: site_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            title: Site Id
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+components:
+  schemas:
+    ApiKeyCreate:
+      properties:
+        name:
+          type: string
+          title: Name
+        role:
+          type: string
+          title: Role
+          default: worker
+        expires_at:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          title: Expires At
+      type: object
+      required:
+        - name
+      title: ApiKeyCreate
+    ApiKeyCreateResponse:
+      properties:
+        key_id:
+          type: string
+          title: Key Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        name:
+          type: string
+          title: Name
+        role:
+          type: string
+          title: Role
+        api_key:
+          type: string
+          title: Api Key
+        is_active:
+          type: boolean
+          title: Is Active
+        expires_at:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          title: Expires At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+        - key_id
+        - tenant_id
+        - name
+        - role
+        - api_key
+        - is_active
+        - expires_at
+        - created_at
+      title: ApiKeyCreateResponse
+      description: Response when creating API key - includes the plain text key
+    ApiKeyResponse:
+      properties:
+        key_id:
+          type: string
+          title: Key Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        name:
+          type: string
+          title: Name
+        role:
+          type: string
+          title: Role
+        is_active:
+          type: boolean
+          title: Is Active
+        last_used:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          title: Last Used
+        expires_at:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          title: Expires At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+        - key_id
+        - tenant_id
+        - name
+        - role
+        - is_active
+        - last_used
+        - expires_at
+        - created_at
+      title: ApiKeyResponse
+    ApiKeyUpdate:
+      properties:
+        name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Name
+        is_active:
+          anyOf:
+            - type: boolean
+            - type: "null"
+          title: Is Active
+        expires_at:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          title: Expires At
+      type: object
+      title: ApiKeyUpdate
+    Body_process_face_event_v1_events_face_post:
+      properties:
+        event_data:
+          type: string
+          title: Event Data
+          description: JSON-encoded FaceDetectedEvent
+        face_image:
+          type: string
+          format: binary
+          title: Face Image
+          description: Cropped face image from worker
+      type: object
+      required:
+        - event_data
+        - face_image
+      title: Body_process_face_event_v1_events_face_post
+    Body_process_uploaded_images_v1_events_process_images_post:
+      properties:
+        images:
+          items:
+            type: string
+            format: binary
+          type: array
+          title: Images
+          description: Raw images to process for face recognition
+        site_id:
+          type: integer
+          title: Site Id
+          description: Site ID where images were taken
+      type: object
+      required:
+        - images
+        - site_id
+      title: Body_process_uploaded_images_v1_events_process_images_post
+    CameraAssignmentRequest:
+      properties:
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+          description: Preferred site for camera assignment
+      type: object
+      title: CameraAssignmentRequest
+    CameraAssignmentResponse:
+      properties:
+        assigned:
+          type: boolean
+          title: Assigned
+        camera_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Camera Id
+        camera_name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Camera Name
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+        - assigned
+        - camera_id
+        - camera_name
+        - site_id
+        - message
+      title: CameraAssignmentResponse
+    CameraCreate:
+      properties:
+        name:
+          type: string
+          title: Name
+        camera_type:
+          allOf:
+            - "$ref": "#/components/schemas/CameraType"
+          default: rtsp
+        rtsp_url:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Rtsp Url
+        device_index:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Device Index
+      type: object
+      required:
+        - name
+      title: CameraCreate
+    CameraResponse:
+      properties:
+        camera_id:
+          type: integer
+          title: Camera Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        site_id:
+          type: integer
+          title: Site Id
+        name:
+          type: string
+          title: Name
+        camera_type:
+          "$ref": "#/components/schemas/CameraType"
+        rtsp_url:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Rtsp Url
+        device_index:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Device Index
+        is_active:
+          type: boolean
+          title: Is Active
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+        - camera_id
+        - tenant_id
+        - site_id
+        - name
+        - camera_type
+        - rtsp_url
+        - device_index
+        - is_active
+        - created_at
+      title: CameraResponse
+    CameraType:
+      type: string
+      enum:
+        - rtsp
+        - webcam
+      title: CameraType
+    CustomerCreate:
+      properties:
+        name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Name
+        gender:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Gender
+        estimated_age_range:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Estimated Age Range
+        phone:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Phone
+        email:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Email
+      type: object
+      title: CustomerCreate
+    CustomerResponse:
+      properties:
+        customer_id:
+          type: integer
+          title: Customer Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Name
+        gender:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Gender
+        estimated_age_range:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Estimated Age Range
+        phone:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Phone
+        email:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Email
+        first_seen:
+          type: string
+          format: date-time
+          title: First Seen
+        last_seen:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          title: Last Seen
+        visit_count:
+          type: integer
+          title: Visit Count
+        avatar_url:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Avatar Url
+      type: object
+      required:
+        - customer_id
+        - tenant_id
+        - name
+        - gender
+        - estimated_age_range
+        - phone
+        - email
+        - first_seen
+        - last_seen
+        - visit_count
+      title: CustomerResponse
+    DeleteVisitsRequest:
+      properties:
+        visit_ids:
+          items:
+            type: string
+          type: array
+          title: Visit Ids
+      type: object
+      required:
+        - visit_ids
+      title: DeleteVisitsRequest
+    FaceEventResponse:
+      properties:
+        match:
+          type: string
+          title: Match
+        person_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Person Id
+        similarity:
+          type: number
+          title: Similarity
+        visit_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Visit Id
+        person_type:
+          type: string
+          title: Person Type
+      type: object
+      required:
+        - match
+        - person_id
+        - similarity
+        - visit_id
+        - person_type
+      title: FaceEventResponse
+    FaceRecognitionTestRequest:
+      properties:
+        test_image:
+          type: string
+          title: Test Image
+      type: object
+      required:
+        - test_image
+      title: FaceRecognitionTestRequest
+    FaceRecognitionTestResponse:
+      properties:
+        matches:
+          items:
+            type: object
+          type: array
+          title: Matches
+        best_match:
+          anyOf:
+            - type: object
+            - type: "null"
+          title: Best Match
+        processing_info:
+          type: object
+          title: Processing Info
+      type: object
+      required:
+        - matches
+        - processing_info
+      title: FaceRecognitionTestResponse
+    FileDownloadRequest:
+      properties:
+        filename:
+          type: string
+          title: Filename
+      type: object
+      required:
+        - filename
+      title: FileDownloadRequest
+    FileDownloadResponse:
+      properties:
+        download_url:
+          type: string
+          title: Download Url
+        filename:
+          type: string
+          title: Filename
+      type: object
+      required:
+        - download_url
+        - filename
+      title: FileDownloadResponse
+    FileUploadRequest:
+      properties:
+        filename:
+          type: string
+          title: Filename
+        content_type:
+          type: string
+          title: Content Type
+          default: image/jpeg
+      type: object
+      required:
+        - filename
+      title: FileUploadRequest
+    FileUrlResponse:
+      properties:
+        upload_url:
+          type: string
+          title: Upload Url
+        filename:
+          type: string
+          title: Filename
+      type: object
+      required:
+        - upload_url
+        - filename
+      title: FileUrlResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            "$ref": "#/components/schemas/ValidationError"
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ImageProcessingResponse:
+      properties:
+        results:
+          items:
+            "$ref": "#/components/schemas/ImageProcessingResult"
+          type: array
+          title: Results
+        total_processed:
+          type: integer
+          title: Total Processed
+        successful_count:
+          type: integer
+          title: Successful Count
+        failed_count:
+          type: integer
+          title: Failed Count
+        new_customers_count:
+          type: integer
+          title: New Customers Count
+        recognized_count:
+          type: integer
+          title: Recognized Count
+      type: object
+      required:
+        - results
+        - total_processed
+        - successful_count
+        - failed_count
+        - new_customers_count
+        - recognized_count
+      title: ImageProcessingResponse
+    ImageProcessingResult:
+      properties:
+        success:
+          type: boolean
+          title: Success
+        customer_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Customer Id
+        customer_name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Customer Name
+        confidence:
+          anyOf:
+            - type: number
+            - type: "null"
+          title: Confidence
+        is_new_customer:
+          anyOf:
+            - type: boolean
+            - type: "null"
+          title: Is New Customer
+        error:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Error
+        additional_info:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Additional Info
+      type: object
+      required:
+        - success
+      title: ImageProcessingResult
+    JobListResponse:
+      properties:
+        jobs:
+          items:
+            "$ref": "#/components/schemas/JobStatusResponse"
+          type: array
+          title: Jobs
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+        - jobs
+        - total
+      title: JobListResponse
+    JobStatus:
+      type: string
+      enum:
+        - pending
+        - running
+        - completed
+        - failed
+        - cancelled
+      title: JobStatus
+    JobStatusResponse:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        job_type:
+          type: string
+          title: Job Type
+        status:
+          "$ref": "#/components/schemas/JobStatus"
+        tenant_id:
+          type: string
+          title: Tenant Id
+        created_at:
+          type: string
+          title: Created At
+        started_at:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Started At
+        completed_at:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Completed At
+        progress:
+          type: integer
+          title: Progress
+        message:
+          type: string
+          title: Message
+        result:
+          anyOf:
+            - type: object
+            - type: "null"
+          title: Result
+        error:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Error
+      type: object
+      required:
+        - job_id
+        - job_type
+        - status
+        - tenant_id
+        - created_at
+        - progress
+        - message
+      title: JobStatusResponse
+    LeaseReclaimResponse:
+      properties:
+        total_expired:
+          type: integer
+          title: Total Expired
+        reclaimed_count:
+          type: integer
+          title: Reclaimed Count
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+        reclaimed_leases:
+          items:
+            type: object
+          type: array
+          title: Reclaimed Leases
+      type: object
+      required:
+        - total_expired
+        - reclaimed_count
+        - errors
+        - reclaimed_leases
+      title: LeaseReclaimResponse
+      description: Response for lease reclaim operation
+    LeaseRenewalItem:
+      properties:
+        camera_id:
+          type: integer
+          title: Camera Id
+        generation:
+          type: integer
+          title: Generation
+      type: object
+      required:
+        - camera_id
+        - generation
+      title: LeaseRenewalItem
+      description: Single lease renewal item
+    LeaseRenewalRequest:
+      properties:
+        worker_id:
+          type: string
+          title: Worker Id
+        renewals:
+          items:
+            "$ref": "#/components/schemas/LeaseRenewalItem"
+          type: array
+          title: Renewals
+      type: object
+      required:
+        - worker_id
+        - renewals
+      title: LeaseRenewalRequest
+      description: Request to renew multiple leases
+    LeaseRenewalResponse:
+      properties:
+        worker_id:
+          type: string
+          title: Worker Id
+        total_requested:
+          type: integer
+          title: Total Requested
+        successful_renewals:
+          type: integer
+          title: Successful Renewals
+        failed_renewals:
+          type: integer
+          title: Failed Renewals
+        details:
+          items:
+            type: object
+          type: array
+          title: Details
+      type: object
+      required:
+        - worker_id
+        - total_requested
+        - successful_renewals
+        - failed_renewals
+        - details
+      title: LeaseRenewalResponse
+      description: Response for lease renewal
+    LeaseStatusResponse:
+      properties:
+        active_leases:
+          type: integer
+          title: Active Leases
+        expired_leases:
+          type: integer
+          title: Expired Leases
+        orphaned_leases:
+          type: integer
+          title: Orphaned Leases
+        leases:
+          items:
+            type: object
+          type: array
+          title: Leases
+      type: object
+      required:
+        - active_leases
+        - expired_leases
+        - orphaned_leases
+        - leases
+      title: LeaseStatusResponse
+      description: Response for lease status query
+    MergeVisitsRequest:
+      properties:
+        visit_ids:
+          items:
+            type: string
+          type: array
+          title: Visit Ids
+        primary_visit_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Primary Visit Id
+      type: object
+      required:
+        - visit_ids
+      title: MergeVisitsRequest
+    SiteCreate:
+      properties:
+        name:
+          type: string
+          title: Name
+        location:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Location
+      type: object
+      required:
+        - name
+      title: SiteCreate
+    SiteResponse:
+      properties:
+        site_id:
+          type: integer
+          title: Site Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        name:
+          type: string
+          title: Name
+        location:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Location
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+        - site_id
+        - tenant_id
+        - name
+        - location
+        - created_at
+      title: SiteResponse
+    StaffCreate:
+      properties:
+        name:
+          type: string
+          title: Name
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+        face_embedding:
+          anyOf:
+            - items:
+                type: number
+              type: array
+            - type: "null"
+          title: Face Embedding
+      type: object
+      required:
+        - name
+      title: StaffCreate
+    StaffFaceImageBulkCreate:
+      properties:
+        images:
+          items:
+            "$ref": "#/components/schemas/StaffFaceImageCreate"
+          type: array
+          title: Images
+      type: object
+      required:
+        - images
+      title: StaffFaceImageBulkCreate
+    StaffFaceImageCreate:
+      properties:
+        image_data:
+          type: string
+          title: Image Data
+        is_primary:
+          type: boolean
+          title: Is Primary
+          default: false
+      type: object
+      required:
+        - image_data
+      title: StaffFaceImageCreate
+    StaffFaceImageResponse:
+      properties:
+        tenant_id:
+          type: string
+          title: Tenant Id
+        image_id:
+          type: string
+          title: Image Id
+        staff_id:
+          type: integer
+          title: Staff Id
+        image_path:
+          type: string
+          title: Image Path
+        face_landmarks:
+          anyOf:
+            - items:
+                items:
+                  type: number
+                type: array
+              type: array
+            - type: "null"
+          title: Face Landmarks
+        is_primary:
+          type: boolean
+          title: Is Primary
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+        - tenant_id
+        - image_id
+        - staff_id
+        - image_path
+        - is_primary
+        - created_at
+      title: StaffFaceImageResponse
+    StaffResponse:
+      properties:
+        staff_id:
+          type: integer
+          title: Staff Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        name:
+          type: string
+          title: Name
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+        is_active:
+          type: boolean
+          title: Is Active
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+        - staff_id
+        - tenant_id
+        - name
+        - site_id
+        - is_active
+        - created_at
+      title: StaffResponse
+    StaffWithFacesResponse:
+      properties:
+        staff_id:
+          type: integer
+          title: Staff Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        name:
+          type: string
+          title: Name
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+        is_active:
+          type: boolean
+          title: Is Active
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        face_images:
+          items:
+            "$ref": "#/components/schemas/StaffFaceImageResponse"
+          type: array
+          title: Face Images
+          default: []
+      type: object
+      required:
+        - staff_id
+        - tenant_id
+        - name
+        - site_id
+        - is_active
+        - created_at
+      title: StaffWithFacesResponse
+    StopSignalRequest:
+      properties:
+        worker_id:
+          type: string
+          title: Worker Id
+        reason:
+          type: string
+          title: Reason
+          default: shutdown_requested
+        timestamp:
+          type: string
+          title: Timestamp
+      type: object
+      required:
+        - worker_id
+        - timestamp
+      title: StopSignalRequest
+    StreamRequestMessage:
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+        camera_id:
+          type: integer
+          title: Camera Id
+        site_id:
+          type: integer
+          title: Site Id
+        client_id:
+          type: string
+          title: Client Id
+      type: object
+      required:
+        - session_id
+        - camera_id
+        - site_id
+        - client_id
+      title: StreamRequestMessage
+    TenantCreate:
+      properties:
+        tenant_id:
+          type: string
+          title: Tenant Id
+        name:
+          type: string
+          title: Name
+        description:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Description
+      type: object
+      required:
+        - tenant_id
+        - name
+      title: TenantCreate
+    TenantResponse:
+      properties:
+        tenant_id:
+          type: string
+          title: Tenant Id
+        name:
+          type: string
+          title: Name
+        description:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Description
+        is_active:
+          type: boolean
+          title: Is Active
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+        - tenant_id
+        - name
+        - is_active
+        - created_at
+      title: TenantResponse
+    TenantStatusUpdate:
+      properties:
+        is_active:
+          type: boolean
+          title: Is Active
+      type: object
+      required:
+        - is_active
+      title: TenantStatusUpdate
+    TenantUpdate:
+      properties:
+        name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Name
+        description:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Description
+      type: object
+      title: TenantUpdate
+    TokenRequest:
+      properties:
+        grant_type:
+          type: string
+          title: Grant Type
+          default: password
+        username:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Username
+        password:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Password
+        api_key:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Api Key
+        tenant_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Tenant Id
+        role:
+          allOf:
+            - "$ref": "#/components/schemas/UserRole"
+          default: worker
+      type: object
+      title: TokenRequest
+    TokenResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+      type: object
+      required:
+        - access_token
+      title: TokenResponse
+    UserCreate:
+      properties:
+        username:
+          type: string
+          title: Username
+        email:
+          type: string
+          format: email
+          title: Email
+        first_name:
+          type: string
+          title: First Name
+        last_name:
+          type: string
+          title: Last Name
+        password:
+          type: string
+          title: Password
+        role:
+          "$ref": "#/components/schemas/UserRole"
+        tenant_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Tenant Id
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+        is_active:
+          type: boolean
+          title: Is Active
+          default: true
+      type: object
+      required:
+        - username
+        - email
+        - first_name
+        - last_name
+        - password
+        - role
+      title: UserCreate
+    UserPasswordUpdate:
+      properties:
+        current_password:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Current Password
+        new_password:
+          type: string
+          title: New Password
+      type: object
+      required:
+        - new_password
+      title: UserPasswordUpdate
+    UserResponse:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        username:
+          type: string
+          title: Username
+        email:
+          type: string
+          title: Email
+        first_name:
+          type: string
+          title: First Name
+        last_name:
+          type: string
+          title: Last Name
+        full_name:
+          type: string
+          title: Full Name
+        role:
+          "$ref": "#/components/schemas/UserRole"
+        tenant_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Tenant Id
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+        is_active:
+          type: boolean
+          title: Is Active
+        is_email_verified:
+          type: boolean
+          title: Is Email Verified
+        last_login:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          title: Last Login
+        password_changed_at:
+          type: string
+          format: date-time
+          title: Password Changed At
+        created_by:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Created By
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+        - user_id
+        - username
+        - email
+        - first_name
+        - last_name
+        - full_name
+        - role
+        - tenant_id
+        - site_id
+        - is_active
+        - is_email_verified
+        - last_login
+        - password_changed_at
+        - created_by
+        - created_at
+        - updated_at
+      title: UserResponse
+    UserRole:
+      type: string
+      enum:
+        - system_admin
+        - tenant_admin
+        - site_manager
+        - worker
+      title: UserRole
+    UserUpdate:
+      properties:
+        username:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Username
+        email:
+          anyOf:
+            - type: string
+              format: email
+            - type: "null"
+          title: Email
+        first_name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: First Name
+        last_name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Last Name
+        role:
+          anyOf:
+            - "$ref": "#/components/schemas/UserRole"
+            - type: "null"
+        tenant_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Tenant Id
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+        is_active:
+          anyOf:
+            - type: boolean
+            - type: "null"
+          title: Is Active
+      type: object
+      title: UserUpdate
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+              - type: string
+              - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+        - loc
+        - msg
+        - type
+      title: ValidationError
+    ViewSwitchRequest:
+      properties:
+        target_tenant_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Target Tenant Id
+      type: object
+      title: ViewSwitchRequest
+    VisitResponse:
+      properties:
+        tenant_id:
+          type: string
+          title: Tenant Id
+        visit_id:
+          type: string
+          title: Visit Id
+        visit_session_id:
+          type: string
+          title: Visit Session Id
+        person_id:
+          type: integer
+          title: Person Id
+        person_type:
+          type: string
+          title: Person Type
+        site_id:
+          type: integer
+          title: Site Id
+        camera_id:
+          type: integer
+          title: Camera Id
+        timestamp:
+          type: string
+          format: date-time
+          title: Timestamp
+        first_seen:
+          type: string
+          format: date-time
+          title: First Seen
+        last_seen:
+          type: string
+          format: date-time
+          title: Last Seen
+        visit_duration_seconds:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Visit Duration Seconds
+        detection_count:
+          type: integer
+          title: Detection Count
+        confidence_score:
+          type: number
+          title: Confidence Score
+        highest_confidence:
+          anyOf:
+            - type: number
+            - type: "null"
+          title: Highest Confidence
+        image_path:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Image Path
+      type: object
+      required:
+        - tenant_id
+        - visit_id
+        - visit_session_id
+        - person_id
+        - person_type
+        - site_id
+        - camera_id
+        - timestamp
+        - first_seen
+        - last_seen
+        - visit_duration_seconds
+        - detection_count
+        - confidence_score
+        - highest_confidence
+        - image_path
+      title: VisitResponse
+    VisitsPaginatedResponse:
+      properties:
+        visits:
+          items:
+            "$ref": "#/components/schemas/VisitResponse"
+          type: array
+          title: Visits
+        has_more:
+          type: boolean
+          title: Has More
+        next_cursor:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Next Cursor
+        total_count:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Total Count
+      type: object
+      required:
+        - visits
+        - has_more
+        - next_cursor
+      title: VisitsPaginatedResponse
+    WebcamInfo:
+      properties:
+        device_index:
+          type: integer
+          title: Device Index
+        width:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Width
+        height:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Height
+        fps:
+          anyOf:
+            - type: number
+            - type: "null"
+          title: Fps
+        backend:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Backend
+        is_working:
+          type: boolean
+          title: Is Working
+        frame_captured:
+          type: boolean
+          title: Frame Captured
+        in_use:
+          type: boolean
+          title: In Use
+          default: false
+        in_use_by:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: In Use By
+      type: object
+      required:
+        - device_index
+        - is_working
+        - frame_captured
+      title: WebcamInfo
+    WebcamListResponse:
+      properties:
+        devices:
+          items:
+            "$ref": "#/components/schemas/WebcamInfo"
+          type: array
+          title: Devices
+        source:
+          type: string
+          title: Source
+        worker_sources:
+          items:
+            type: string
+          type: array
+          title: Worker Sources
+        manual_input_required:
+          type: boolean
+          title: Manual Input Required
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+        - devices
+        - source
+        - worker_sources
+        - manual_input_required
+        - message
+      title: WebcamListResponse
+    WorkerHeartbeatRequest:
+      properties:
+        status:
+          type: string
+          title: Status
+          description: "Worker status: idle, processing, offline, error"
+        faces_processed_count:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Faces Processed Count
+          description: Faces processed since last heartbeat
+          default: 0
+        error_message:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Error Message
+          description: Error message if status is error
+        capabilities:
+          anyOf:
+            - type: object
+            - type: "null"
+          title: Capabilities
+          description: Updated capabilities
+        current_camera_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Current Camera Id
+          description: Currently processing camera
+      type: object
+      required:
+        - status
+      title: WorkerHeartbeatRequest
+    WorkerRegistrationRequest:
+      properties:
+        worker_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Worker Id
+          description: Preferred worker ID (from env or .env)
+        worker_name:
+          type: string
+          title: Worker Name
+          description: Human-readable worker name
+        hostname:
+          type: string
+          title: Hostname
+          description: Worker hostname
+        worker_version:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Worker Version
+          description: Worker version
+        capabilities:
+          anyOf:
+            - type: object
+            - type: "null"
+          title: Capabilities
+          description: Worker capabilities
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+          description: Site assignment for camera allocation
+        is_reconnection:
+          anyOf:
+            - type: boolean
+            - type: "null"
+          title: Is Reconnection
+          description: Flag indicating reconnection
+          default: false
+      type: object
+      required:
+        - worker_name
+        - hostname
+      title: WorkerRegistrationRequest
+    WorkerStatusResponse:
+      properties:
+        worker_id:
+          type: string
+          title: Worker Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        hostname:
+          type: string
+          title: Hostname
+        ip_address:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Ip Address
+        worker_name:
+          type: string
+          title: Worker Name
+        worker_version:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Worker Version
+        capabilities:
+          anyOf:
+            - type: object
+            - type: "null"
+          title: Capabilities
+        status:
+          type: string
+          title: Status
+        site_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Site Id
+        camera_id:
+          anyOf:
+            - type: integer
+            - type: "null"
+          title: Camera Id
+        last_heartbeat:
+          type: string
+          title: Last Heartbeat
+        last_error:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Last Error
+        error_count:
+          type: integer
+          title: Error Count
+        total_faces_processed:
+          type: integer
+          title: Total Faces Processed
+        uptime_minutes:
+          type: integer
+          title: Uptime Minutes
+        registration_time:
+          type: string
+          title: Registration Time
+        is_healthy:
+          type: boolean
+          title: Is Healthy
+      type: object
+      required:
+        - worker_id
+        - tenant_id
+        - hostname
+        - ip_address
+        - worker_name
+        - worker_version
+        - capabilities
+        - status
+        - site_id
+        - camera_id
+        - last_heartbeat
+        - last_error
+        - error_count
+        - total_faces_processed
+        - uptime_minutes
+        - registration_time
+        - is_healthy
+      title: WorkerStatusResponse
+    WorkersListResponse:
+      properties:
+        workers:
+          items:
+            "$ref": "#/components/schemas/WorkerStatusResponse"
+          type: array
+          title: Workers
+        total_count:
+          type: integer
+          title: Total Count
+        online_count:
+          type: integer
+          title: Online Count
+        offline_count:
+          type: integer
+          title: Offline Count
+        error_count:
+          type: integer
+          title: Error Count
+        processing_count:
+          type: integer
+          title: Processing Count
+      type: object
+      required:
+        - workers
+        - total_count
+        - online_count
+        - offline_count
+        - error_count
+        - processing_count
+      title: WorkersListResponse

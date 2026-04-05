@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 
 from .core.config import settings
 from .core.database import db
@@ -21,6 +22,23 @@ from .services.camera_proxy_service import camera_proxy_service
 from .services.worker_command_service import worker_command_service
 from .services.worker_monitor_service import worker_monitor_service
 from .services.worker_registry import worker_registry
+
+# Swagger / OpenAPI: server URLs and JWT Bearer; public routes override security.
+OPENAPI_SERVERS = [
+    {"url": "http://localhost:5173", "description": "Vite dev (proxies /v1 and /api)"},
+    {"url": "http://localhost:8080", "description": "API (direct)"},
+]
+OPENAPI_PUBLIC_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("post", "/v1/auth/token"),
+        ("get", "/v1/health"),
+        ("get", "/v1/health/milvus"),
+        ("get", "/v1/health/face-processing"),
+    }
+)
+_OPENAPI_HTTP_METHODS = frozenset(
+    {"get", "post", "put", "patch", "delete", "head", "options"}
+)
 
 
 async def initialize_camera_proxy():
@@ -195,6 +213,43 @@ app.include_router(webrtc_signaling.router)
 # app.include_router(worker_camera_management.router)   # Redundant: camera management now in consolidated API
 
 app.include_router(lease_management.router)
+
+
+def custom_openapi() -> dict:
+    if app.openapi_schema:
+        return app.openapi_schema
+    schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        openapi_version=app.openapi_version,
+        description=app.description,
+        routes=app.routes,
+        servers=OPENAPI_SERVERS,
+    )
+    components = schema.setdefault("components", {})
+    schemes = components.setdefault("securitySchemes", {})
+    schemes["BearerAuth"] = {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Obtain a token via POST /v1/auth/token (password or API key grant).",
+    }
+    schema["security"] = [{"BearerAuth": []}]
+    paths = schema.get("paths") or {}
+    for path, path_item in paths.items():
+        if not isinstance(path_item, dict):
+            continue
+        for method, operation in path_item.items():
+            m = method.lower()
+            if m not in _OPENAPI_HTTP_METHODS or not isinstance(operation, dict):
+                continue
+            if (m, path) in OPENAPI_PUBLIC_OPERATIONS:
+                operation["security"] = []
+    app.openapi_schema = schema
+    return app.openapi_schema
+
+
+app.openapi = custom_openapi  # type: ignore[method-assign]
 
 
 # Configure logging
