@@ -3,7 +3,9 @@
 import base64
 import io
 import logging
-from typing import Dict, List
+import os
+from pathlib import Path
+from typing import Dict, List, Optional
 
 try:
     import cv2
@@ -43,14 +45,41 @@ class FaceProcessingService:
             logger.warning("Face processing not available - dependencies not installed")
             return
 
+        self.face_detection_confidence_threshold = float(
+            os.getenv("API_FACE_DETECTION_CONFIDENCE_THRESHOLD", "0.6")
+        )
+        self.min_face_size = int(os.getenv("API_MIN_FACE_SIZE", "30"))
+        self.face_detector_backend = "unknown"
+
         try:
-            # Use OpenCV's Haar cascade for face detection (no external files needed)
-            self.face_detector = cv2.CascadeClassifier(
-                cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-            )
-            if self.face_detector.empty():
-                raise RuntimeError("Failed to load Haar cascade classifier")
-            logger.info("Face detector initialized (Haar cascade)")
+            model_path = self._resolve_yunet_model_path()
+            if model_path and hasattr(cv2, "FaceDetectorYN"):
+                self.face_detector = cv2.FaceDetectorYN.create(
+                    model=model_path,
+                    config="",
+                    input_size=(320, 320),
+                    score_threshold=self.face_detection_confidence_threshold,
+                    nms_threshold=float(
+                        os.getenv("API_FACE_DETECTION_NMS_THRESHOLD", "0.3")
+                    ),
+                    top_k=int(os.getenv("API_FACE_DETECTION_TOP_K", "5000")),
+                )
+                self.face_detector_backend = "yunet"
+                logger.info(
+                    "Face detector initialized (YuNet): model=%s threshold=%.2f",
+                    model_path,
+                    self.face_detection_confidence_threshold,
+                )
+            else:
+                self.face_detector = cv2.CascadeClassifier(
+                    cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+                )
+                if self.face_detector.empty():
+                    raise RuntimeError("Failed to load Haar cascade classifier")
+                self.face_detector_backend = "haar"
+                logger.warning(
+                    "YuNet model unavailable; using Haar fallback with synthetic landmarks"
+                )
         except Exception as e:
             logger.error(f"Failed to initialize face detector: {e}")
 
@@ -63,6 +92,131 @@ class FaceProcessingService:
             logger.info("Face embedder initialized (placeholder)")
         except Exception as e:
             logger.error(f"Failed to initialize face embedder: {e}")
+
+    def _resolve_yunet_model_path(self) -> Optional[str]:
+        """Resolve YuNet ONNX model path from env or default project locations."""
+        configured_path = os.getenv("API_YUNET_MODEL_PATH")
+        candidates: List[Path] = []
+
+        if configured_path:
+            candidates.append(Path(configured_path).expanduser())
+
+        service_dir = Path(__file__).resolve().parent
+        repo_apps_dir = Path(__file__).resolve().parents[3]
+
+        candidates.extend(
+            [
+                service_dir / "models" / "face_detection_yunet_2023mar.onnx",
+                repo_apps_dir / "worker" / "app" / "models" / "yunet.onnx",
+            ]
+        )
+
+        for path in candidates:
+            if path.exists() and path.is_file():
+                return str(path)
+
+        return None
+
+    def _build_landmarks_from_bbox(
+        self, x: int, y: int, w: int, h: int
+    ) -> List[List[float]]:
+        """Fallback 5-point landmarks synthesized from bbox geometry."""
+        center_x, _center_y = x + w // 2, y + h // 2
+        eye_y = y + h // 3
+        nose_y = y + h // 2
+        mouth_y = y + 2 * h // 3
+        return [
+            [float(x + w // 4), float(eye_y)],  # left eye
+            [float(x + 3 * w // 4), float(eye_y)],  # right eye
+            [float(center_x), float(nose_y)],  # nose tip
+            [float(x + w // 3), float(mouth_y)],  # left mouth corner
+            [float(x + 2 * w // 3), float(mouth_y)],  # right mouth corner
+        ]
+
+    def _detect_faces_with_yunet(self, image: ArrayType) -> List[Dict]:
+        """Detect faces using YuNet and return real 5-point landmarks."""
+        height, width = image.shape[:2]
+        self.face_detector.setInputSize((width, height))
+        _, faces = self.face_detector.detect(image)
+
+        if faces is None:
+            return []
+
+        face_results = []
+        for face in faces:
+            row = np.array(face, dtype=np.float32).flatten()
+            if row.shape[0] < 15:
+                continue
+
+            confidence = float(row[14])
+            if confidence < self.face_detection_confidence_threshold:
+                continue
+
+            x, y, w, h = [int(round(v)) for v in row[:4]]
+            if w <= 0 or h <= 0:
+                continue
+
+            x = max(0, min(x, width - 1))
+            y = max(0, min(y, height - 1))
+            w = min(w, width - x)
+            h = min(h, height - y)
+
+            if min(w, h) < self.min_face_size:
+                continue
+
+            landmarks_raw = row[4:14].reshape(5, 2)
+            landmarks = [
+                [
+                    float(np.clip(px, 0, width - 1)),
+                    float(np.clip(py, 0, height - 1)),
+                ]
+                for px, py in landmarks_raw
+            ]
+
+            face_results.append(
+                {
+                    "bbox": [x, y, w, h],
+                    "landmarks": landmarks,
+                    "confidence": confidence,
+                    "detector": "yunet",
+                }
+            )
+
+        face_results.sort(key=lambda item: item["confidence"], reverse=True)
+        return face_results
+
+    def _detect_faces_with_haar(self, image: ArrayType) -> List[Dict]:
+        """Detect faces with Haar fallback and synthesize landmarks."""
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        faces = self.face_detector.detectMultiScale(
+            gray,
+            scaleFactor=1.1,
+            minNeighbors=5,
+            minSize=(self.min_face_size, self.min_face_size),
+        )
+
+        face_results = []
+        image_area = max(1, image.shape[0] * image.shape[1])
+        for x, y, w, h in faces:
+            x, y, w, h = int(x), int(y), int(w), int(h)
+            if w <= 0 or h <= 0:
+                continue
+
+            confidence = min(0.85, max(0.3, (w * h) / image_area * 10))
+            if confidence < self.face_detection_confidence_threshold:
+                continue
+
+            face_results.append(
+                {
+                    "bbox": [x, y, w, h],
+                    "landmarks": self._build_landmarks_from_bbox(x, y, w, h),
+                    "confidence": float(confidence),
+                    "detector": "haar",
+                }
+            )
+
+        face_results.sort(key=lambda item: item["confidence"], reverse=True)
+        return face_results
 
     def decode_base64_image(self, base64_data: str) -> ArrayType:
         """Decode base64 image data to numpy array."""
@@ -113,48 +267,11 @@ class FaceProcessingService:
             raise RuntimeError("Face detector not initialized")
 
         try:
-            # Convert to grayscale for Haar cascade
-            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+            backend = getattr(self, "face_detector_backend", "unknown")
+            if backend == "yunet":
+                return self._detect_faces_with_yunet(image)
 
-            # Detect faces using Haar cascade
-            faces = self.face_detector.detectMultiScale(
-                gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30)
-            )
-
-            face_results = []
-            for x, y, w, h in faces:
-                # Convert NumPy types to Python ints to avoid JSON serialization issues
-                x, y, w, h = int(x), int(y), int(w), int(h)
-
-                # Generate synthetic 5-point landmarks based on face bbox
-                # In production, use a proper landmark detector like dlib or MediaPipe
-                center_x, _center_y = x + w // 2, y + h // 2
-                eye_y = y + h // 3
-                nose_y = y + h // 2
-                mouth_y = y + 2 * h // 3
-
-                landmarks = [
-                    [float(x + w // 4), float(eye_y)],  # left eye
-                    [float(x + 3 * w // 4), float(eye_y)],  # right eye
-                    [float(center_x), float(nose_y)],  # nose tip
-                    [float(x + w // 3), float(mouth_y)],  # left mouth corner
-                    [float(x + 2 * w // 3), float(mouth_y)],  # right mouth corner
-                ]
-
-                # Calculate confidence based on face size (larger faces = higher confidence)
-                confidence = min(
-                    0.9, max(0.3, (w * h) / (image.shape[0] * image.shape[1]) * 10)
-                )
-
-                face_results.append(
-                    {
-                        "bbox": [x, y, w, h],
-                        "landmarks": landmarks,
-                        "confidence": float(confidence),
-                    }
-                )
-
-            return face_results
+            return self._detect_faces_with_haar(image)
 
         except Exception as e:
             logger.error(f"Face detection failed: {e}")
@@ -830,8 +947,8 @@ class FaceProcessingService:
                 except Exception:
                     enhanced_face["face_quality"] = 0.5  # Default quality
 
-                # Add detector type for quality scoring
-                enhanced_face["detector"] = "haar"  # Current detector type
+                # Preserve detector type for downstream quality scoring/debugging
+                enhanced_face["detector"] = face_data.get("detector", "unknown")
 
                 enhanced_results.append(enhanced_face)
 
