@@ -21,5 +21,9 @@ htmlcov/
 .vscode/
 .env
 
+# Local JWT signing keys (never commit)
+apps/api/keys/*.pem
+
 /docker-compose.yml
 /docker-compose.yaml
+.gitnexus

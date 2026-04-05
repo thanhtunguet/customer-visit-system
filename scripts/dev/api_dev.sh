@@ -6,7 +6,9 @@ cd "$ROOT_DIR/apps/api"
 python3 -m venv .venv || true
 source .venv/bin/activate
 python -m pip install --upgrade pip >/dev/null
+pip install --upgrade setuptools wheel >/dev/null
 pip install -r requirements.txt >/dev/null
+pip install -e ../../packages/python/common >/dev/null
 
 export PORT=${PORT:-8080}
 export ENV=${ENV:-dev}
@@ -23,4 +25,3 @@ exec .venv/bin/uvicorn app.main:app \
     --reload \
     --reload-delay 0.25 \
     --timeout-keep-alive 2
-

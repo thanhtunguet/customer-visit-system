@@ -10,7 +10,9 @@ PARAM_CAMERA_INDEX="${2:-}"
 python3 -m venv .venv || true
 source .venv/bin/activate
 python -m pip install --upgrade pip >/dev/null
-pip install -r requirements.txt >/dev/null || true
+pip install --upgrade setuptools wheel >/dev/null
+pip install -r requirements.txt >/dev/null
+pip install -e ../../packages/python/common >/dev/null
 
 # Load environment variables from .env file if it exists
 if [ -f .env ]; then
@@ -48,4 +50,3 @@ export PYTHONPATH="${ROOT_DIR}/packages/python/common${PYTHONPATH:+:${PYTHONPATH
 
 echo "Starting worker-sim against $API_URL"
 exec .venv/bin/python -m app.main
-
