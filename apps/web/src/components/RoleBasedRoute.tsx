@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { Card, Alert, Spin } from 'antd';
-import { apiClient } from '../services/api';
-import { AuthUser } from '../types/api';
+import { useAuth } from '../contexts/AuthContext';
 
 interface RoleBasedRouteProps {
   children: React.ReactNode;
@@ -14,26 +13,7 @@ export const RoleBasedRoute: React.FC<RoleBasedRouteProps> = ({
   children,
   allowedRoles,
 }) => {
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    checkUserRole();
-  }, []);
-
-  const checkUserRole = async () => {
-    try {
-      setLoading(true);
-      const user = await apiClient.getCurrentUser();
-      setCurrentUser(user);
-    } catch (error: unknown) {
-      console.error('Failed to get current user:', error);
-      setError('Failed to verify user role');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { currentUser, loading, error } = useAuth();
 
   if (loading) {
     return (

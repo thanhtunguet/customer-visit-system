@@ -9,6 +9,7 @@ import { ConfigProvider, App as AntApp } from 'antd';
 import { AppLayout } from '../components/Layout';
 import { LoginForm } from '../components/LoginForm';
 import { TenantProvider } from '../contexts/TenantContext';
+import { AuthProvider } from '../contexts/AuthContext';
 import {
   SystemAdminRoute,
   TenantManagementRoute,
@@ -52,6 +53,7 @@ export function App() {
       }}
     >
       <AntApp>
+        <AuthProvider>
         <TenantProvider>
           <Router>
             <div className="min-h-screen bg-gray-50">
@@ -165,6 +167,7 @@ export function App() {
             </div>
           </Router>
         </TenantProvider>
+        </AuthProvider>
       </AntApp>
     </ConfigProvider>
   );

@@ -1,5 +1,36 @@
+import base64
+import binascii
 import os
 from pathlib import Path
+
+
+def _jwt_pem_from_b64_env(env_name: str) -> str | None:
+    """Decode JWT RSA PEM from env: value must be standard Base64 of UTF-8 PEM text."""
+    raw = os.getenv(env_name)
+    if raw is None:
+        return None
+    compact = "".join(raw.strip().split())
+    if not compact:
+        return None
+    padded = compact + "=" * (-len(compact) % 4)
+    try:
+        decoded = base64.b64decode(padded)
+    except binascii.Error as e:
+        raise ValueError(
+            f"{env_name} must be standard Base64 encoding of a PEM file: {e}"
+        ) from e
+    try:
+        pem = decoded.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise ValueError(
+            f"{env_name} must Base64-decode to UTF-8 PEM text: {e}"
+        ) from e
+    pem = pem.strip()
+    if not pem.startswith("-----BEGIN "):
+        raise ValueError(
+            f"{env_name} after Base64 decode must be PEM (start with -----BEGIN )"
+        )
+    return pem
 
 # Load environment variables from .env file
 try:
@@ -32,8 +63,8 @@ class Settings:
     # JWT Configuration
     jwt_issuer: str = os.getenv("JWT_ISSUER", "face.local")
     jwt_audience: str = os.getenv("JWT_AUDIENCE", "face")
-    jwt_private_key: str | None = os.getenv("JWT_PRIVATE_KEY")
-    jwt_public_key: str | None = os.getenv("JWT_PUBLIC_KEY")
+    jwt_private_key: str | None = _jwt_pem_from_b64_env("JWT_PRIVATE_KEY")
+    jwt_public_key: str | None = _jwt_pem_from_b64_env("JWT_PUBLIC_KEY")
     api_key_secret: str = os.getenv("API_KEY_SECRET", "dev-secret")
 
     # Database Configuration

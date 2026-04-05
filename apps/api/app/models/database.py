@@ -134,6 +134,7 @@ class Site(Base):  # type: ignore[valid-type,misc]
     )
     name = Column(String(255), nullable=False)
     location = Column(Text)
+    is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(
         DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False

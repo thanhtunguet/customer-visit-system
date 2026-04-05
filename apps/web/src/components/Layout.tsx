@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Layout as AntLayout,
   Menu,
@@ -25,9 +25,10 @@ import {
 } from '@ant-design/icons';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { apiClient } from '../services/api';
-import { AuthUser, UserRole } from '../types/api';
+import { UserRole } from '../types/api';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { useTenants } from '../contexts/useTenants';
+import { useAuth } from '../contexts/AuthContext';
 
 const { Header, Sider, Content } = AntLayout;
 const { Text } = Typography;
@@ -37,39 +38,27 @@ export const AppLayout: React.FC = () => {
   const location = useLocation();
   const { message } = App.useApp();
   const { tenants, loadTenants } = useTenants();
+  const { currentUser: user, loading, error } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
   const [selectedTenantId, setSelectedTenantId] =
     useState<string>('__global__');
   const [changePasswordModalOpen, setChangePasswordModalOpen] = useState(false);
 
-  const loadCurrentUser = useCallback(async () => {
-    try {
-      const userData = await apiClient.getCurrentUser();
-      setUser(userData);
-
-      // For system admin, use stored tenant context or default to global view
-      if (userData.role === UserRole.SYSTEM_ADMIN) {
+  useEffect(() => {
+    if (!loading && (error || !user)) {
+      navigate('/login');
+      return;
+    }
+    if (user) {
+      if (user.role === UserRole.SYSTEM_ADMIN) {
         const storedTenantId = apiClient.getCurrentTenant();
-        // Convert null to '__global__' for Select component
         setSelectedTenantId(storedTenantId ?? '__global__');
       } else {
-        // For non-system admins, use their assigned tenant
-        setSelectedTenantId(userData.tenant_id ?? '__global__');
-        apiClient.setCurrentTenant(userData.tenant_id || null);
+        setSelectedTenantId(user.tenant_id ?? '__global__');
+        apiClient.setCurrentTenant(user.tenant_id || null);
       }
-    } catch (error) {
-      console.error('Failed to load user:', error);
-      navigate('/login');
-    } finally {
-      setLoading(false);
     }
-  }, [navigate]);
-
-  useEffect(() => {
-    loadCurrentUser();
-  }, [loadCurrentUser]);
+  }, [user, loading, error, navigate]);
 
   useEffect(() => {
     if (user?.role === UserRole.SYSTEM_ADMIN) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   Table,
   Button,
@@ -8,7 +8,6 @@ import {
   Space,
   Popconfirm,
   Typography,
-  Alert,
   Switch,
   Card,
   App,
@@ -20,7 +19,7 @@ import {
   ShopOutlined,
 } from '@ant-design/icons';
 import { ColumnsType } from 'antd/es/table';
-import { AuthUser, Tenant, TenantCreate } from '../types/api';
+import { Tenant, TenantCreate } from '../types/api';
 import { apiClient } from '../services/api';
 import { useTenants } from '../contexts/useTenants';
 
@@ -33,37 +32,18 @@ export const TenantsPage: React.FC = () => {
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [form] = Form.useForm();
 
-  // Check if current user is system admin
-  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
-
-  useEffect(() => {
-    if (isSystemAdmin) {
-      loadTenants().catch((error) => {
-        const axiosError = error as {
-          response?: { data?: { detail?: string } };
-        };
-        const fallbackMessage =
-          (error as Error)?.message || 'Failed to load tenants';
-        message.error(axiosError.response?.data?.detail || fallbackMessage);
-      });
-    }
-  }, [isSystemAdmin, loadTenants]);
-
-  const checkUserRole = useCallback(async () => {
-    try {
-      const user = await apiClient.getCurrentUser();
-      setCurrentUser(user);
-      setIsSystemAdmin(user.role === 'system_admin');
-    } catch (error) {
-      console.error('Failed to get current user:', error);
-      message.error('Failed to verify user role');
-    }
-  }, [message]);
-
-  useEffect(() => {
-    checkUserRole();
-  }, [checkUserRole]);
+  React.useEffect(() => {
+    loadTenants().catch((error) => {
+      const axiosError = error as {
+        response?: { data?: { detail?: string } };
+      };
+      const fallbackMessage =
+        (error as Error)?.message || 'Failed to load tenants';
+      message.error(axiosError.response?.data?.detail || fallbackMessage);
+    });
+    // loadTenants is stable (useCallback with no deps); run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const showModal = (tenant?: Tenant) => {
     setEditingTenant(tenant || null);
@@ -153,34 +133,6 @@ export const TenantsPage: React.FC = () => {
       },
     });
   };
-
-  // If not system admin, show access denied
-  if (!isSystemAdmin) {
-    return (
-      <div className="p-6">
-        <Card>
-          <Alert
-            message="Access Denied"
-            description="Only system administrators can manage tenants. Your current role is insufficient to access this page."
-            type="error"
-            showIcon
-            className="mb-4"
-          />
-          <div className="text-sm text-gray-600">
-            <p>
-              <strong>Current User:</strong> {currentUser?.sub || 'Unknown'}
-            </p>
-            <p>
-              <strong>Role:</strong> {currentUser?.role || 'Unknown'}
-            </p>
-            <p>
-              <strong>Tenant:</strong> {currentUser?.tenant_id || 'Unknown'}
-            </p>
-          </div>
-        </Card>
-      </div>
-    );
-  }
 
   const columns: ColumnsType<Tenant> = [
     {

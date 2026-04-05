@@ -283,8 +283,8 @@ mc admin info myminio
 | `PORT`                      | Bind port                           | `8080`            | No         |
 | `JWT_ISSUER`                | JWT token issuer                    | `face.local`      | No         |
 | `JWT_AUDIENCE`              | JWT token audience                  | `face`            | No         |
-| `JWT_PRIVATE_KEY`           | RSA private key for JWT signing     | -                 | Yes (prod) |
-| `JWT_PUBLIC_KEY`            | RSA public key for JWT verification | -                 | Yes (prod) |
+| `JWT_PRIVATE_KEY`           | RSA private key PEM as standard Base64 (decoded at startup) | -                 | Yes (prod) |
+| `JWT_PUBLIC_KEY`            | RSA public key PEM as standard Base64 (decoded at startup) | -                 | Yes (prod) |
 | `API_KEY_SECRET`            | Secret for API key generation       | `dev-secret`      | Yes        |
 | `DB_HOST`                   | PostgreSQL host                     | `localhost`       | Yes        |
 | `DB_PORT`                   | PostgreSQL port                     | `5432`            | No         |
