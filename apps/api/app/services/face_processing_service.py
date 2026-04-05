@@ -218,6 +218,19 @@ class FaceProcessingService:
         face_results.sort(key=lambda item: item["confidence"], reverse=True)
         return face_results
 
+    def _select_largest_face(self, faces: List[Dict]) -> Dict:
+        """Select primary face by largest bbox area, then confidence."""
+        if not faces:
+            raise ValueError("No faces available for selection")
+
+        return max(
+            faces,
+            key=lambda face: (
+                face["bbox"][2] * face["bbox"][3],  # primary: area
+                face.get("confidence", 0.0),  # tiebreaker: confidence
+            ),
+        )
+
     def decode_base64_image(self, base64_data: str) -> ArrayType:
         """Decode base64 image data to numpy array."""
         if not FACE_PROCESSING_AVAILABLE:
@@ -648,8 +661,8 @@ class FaceProcessingService:
                     "face_count": 0,
                 }
 
-            # Use the first (most confident) face
-            face_data = face_results[0]
+            # Staff upload policy: prioritize the largest visible face in frame.
+            face_data = self._select_largest_face(face_results)
             landmarks = face_data["landmarks"]
 
             # Generate embedding
