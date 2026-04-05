@@ -66,6 +66,7 @@ class ApiClient {
         // Don't auto-logout on login endpoint 401s - let the login form handle it
         if (
           error.response?.status === 401 &&
+          this.token &&
           !error.config?.url?.includes('/auth/token')
         ) {
           this.logout();

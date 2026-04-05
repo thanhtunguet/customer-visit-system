@@ -156,8 +156,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Customer Visits API",
     version="0.1.0",
-    openapi_url="/v1/openapi.json",
-    docs_url="/api/docs",
+    openapi_url="/v1/openapi.json" if settings.swagger_ui_enabled else None,
+    docs_url="/api/docs" if settings.swagger_ui_enabled else None,
+    redoc_url="/redoc" if settings.swagger_ui_enabled else None,
     lifespan=lifespan,
 )
 

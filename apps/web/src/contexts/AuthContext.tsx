@@ -26,6 +26,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   const [error, setError] = useState<string | null>(null);
 
   const fetchUser = useCallback(async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      setCurrentUser(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const user = await apiClient.getCurrentUser();

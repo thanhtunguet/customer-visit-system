@@ -54,11 +54,20 @@ except ImportError:
     print("⚠ python-dotenv not installed - using system environment variables only")
 
 
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
 class Settings:
     app_name: str = os.getenv("APP_NAME", "face-api")
     env: str = os.getenv("ENV", "dev")
     host: str = os.getenv("HOST", "0.0.0.0")
     port: int = int(os.getenv("PORT", "8080"))
+    # Swagger UI at /api/docs; OpenAPI JSON at /v1/openapi.json; ReDoc at /redoc
+    swagger_ui_enabled: bool = _env_bool("ENABLE_SWAGGER_UI", True)
 
     # JWT Configuration
     jwt_issuer: str = os.getenv("JWT_ISSUER", "face.local")
