@@ -157,6 +157,7 @@ app = FastAPI(
     title="Customer Visits API",
     version="0.1.0",
     openapi_url="/v1/openapi.json",
+    docs_url="/api/docs",
     lifespan=lifespan,
 )
 

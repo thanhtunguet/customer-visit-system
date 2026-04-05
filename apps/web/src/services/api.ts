@@ -37,6 +37,7 @@ class ApiClient {
   private client: AxiosInstance;
   private token: string | null = null;
   private currentTenantId: string | null = null;
+  private pendingUsersRequests = new Map<string, Promise<User[]>>();
 
   constructor() {
     this.client = axios.create({
@@ -885,10 +886,23 @@ class ApiClient {
 
   // User Management (System Admin only)
   async getUsers(skip: number = 0, limit: number = 100): Promise<User[]> {
-    const response = await this.client.get<User[]>('/users', {
-      params: { skip, limit },
-    });
-    return response.data;
+    const key = `${skip}:${limit}`;
+    const existing = this.pendingUsersRequests.get(key);
+    if (existing) {
+      return existing;
+    }
+
+    const request = this.client
+      .get<User[]>('/users', {
+        params: { skip, limit },
+      })
+      .then((response) => response.data)
+      .finally(() => {
+        this.pendingUsersRequests.delete(key);
+      });
+
+    this.pendingUsersRequests.set(key, request);
+    return request;
   }
 
   async createUser(userData: UserCreate): Promise<User> {

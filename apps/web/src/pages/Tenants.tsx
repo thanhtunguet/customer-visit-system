@@ -27,23 +27,11 @@ const { Title } = Typography;
 
 export const TenantsPage: React.FC = () => {
   const { message } = App.useApp();
-  const { tenants, loading, loadTenants, refreshTenants } = useTenants();
+  const { tenants, loading, refreshTenants } = useTenants();
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [form] = Form.useForm();
 
-  React.useEffect(() => {
-    loadTenants().catch((error) => {
-      const axiosError = error as {
-        response?: { data?: { detail?: string } };
-      };
-      const fallbackMessage =
-        (error as Error)?.message || 'Failed to load tenants';
-      message.error(axiosError.response?.data?.detail || fallbackMessage);
-    });
-    // loadTenants is stable (useCallback with no deps); run once on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const showModal = (tenant?: Tenant) => {
     setEditingTenant(tenant || null);

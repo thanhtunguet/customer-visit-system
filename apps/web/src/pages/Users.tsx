@@ -33,8 +33,8 @@ import {
   UserUpdate,
   UserPasswordUpdate,
   UserRole,
-  Tenant,
 } from '../types/api';
+import { useTenants } from '../contexts/useTenants';
 
 const { Option } = Select;
 const { Title } = Typography;
@@ -42,7 +42,7 @@ const { Title } = Typography;
 export const Users: React.FC = () => {
   const { message } = App.useApp();
   const [users, setUsers] = useState<User[]>([]);
-  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const { tenants } = useTenants();
   const [loading, setLoading] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -66,19 +66,9 @@ export const Users: React.FC = () => {
     }
   }, [message]);
 
-  const loadTenants = useCallback(async () => {
-    try {
-      const data = await apiClient.getTenants();
-      setTenants(data);
-    } catch (error) {
-      console.error('Failed to load tenants:', error);
-    }
-  }, []);
-
   useEffect(() => {
     loadUsers();
-    loadTenants();
-  }, [loadUsers, loadTenants]);
+  }, [loadUsers]);
 
   const handleCreateUser = async (values: UserCreate) => {
     try {
