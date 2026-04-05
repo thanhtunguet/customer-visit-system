@@ -45,6 +45,21 @@ interface LandmarksOverlayProps {
   showConnections?: boolean;
 }
 
+function scaledLandmark(
+  point: unknown,
+  scaleX: number,
+  scaleY: number
+): { x: number; y: number } | null {
+  if (!Array.isArray(point) || point.length < 2) return null;
+  const rawX = Number(point[0]);
+  const rawY = Number(point[1]);
+  if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return null;
+  const x = rawX * scaleX;
+  const y = rawY * scaleY;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { x, y };
+}
+
 const LandmarksOverlay: React.FC<LandmarksOverlayProps> = ({
   landmarks,
   imageWidth,
@@ -53,8 +68,34 @@ const LandmarksOverlay: React.FC<LandmarksOverlayProps> = ({
   naturalHeight,
   showConnections = false,
 }) => {
+  if (
+    naturalWidth <= 0 ||
+    naturalHeight <= 0 ||
+    imageWidth <= 0 ||
+    imageHeight <= 0 ||
+    !Number.isFinite(imageWidth) ||
+    !Number.isFinite(imageHeight) ||
+    !Number.isFinite(naturalWidth) ||
+    !Number.isFinite(naturalHeight)
+  ) {
+    return null;
+  }
+
   const scaleX = imageWidth / naturalWidth;
   const scaleY = imageHeight / naturalHeight;
+  if (!Number.isFinite(scaleX) || !Number.isFinite(scaleY)) {
+    return null;
+  }
+
+  const connectionPts =
+    showConnections && landmarks.length === 5
+      ? landmarks.map((p) => scaledLandmark(p, scaleX, scaleY))
+      : null;
+  const drawConnections =
+    connectionPts !== null && connectionPts.every((p) => p !== null);
+  const c = drawConnections
+    ? (connectionPts as { x: number; y: number }[])
+    : null;
 
   return (
     <svg
@@ -68,15 +109,14 @@ const LandmarksOverlay: React.FC<LandmarksOverlayProps> = ({
       }}
       viewBox={`0 0 ${imageWidth} ${imageHeight}`}
     >
-      {landmarks.map(([x, y], idx) => {
-        const scaledX = x * scaleX;
-        const scaledY = y * scaleY;
-
+      {landmarks.map((point, idx) => {
+        const scaled = scaledLandmark(point, scaleX, scaleY);
+        if (!scaled) return null;
         return (
           <circle
             key={idx}
-            cx={scaledX}
-            cy={scaledY}
+            cx={scaled.x}
+            cy={scaled.y}
             r={showConnections ? 3 : 2}
             fill="rgba(34, 197, 94, 0.8)"
             stroke="white"
@@ -84,29 +124,11 @@ const LandmarksOverlay: React.FC<LandmarksOverlayProps> = ({
           />
         );
       })}
-      {/* Draw connections between landmark points for better visualization */}
-      {showConnections && landmarks.length === 5 && (
+      {drawConnections && c && (
         <g stroke="rgba(34, 197, 94, 0.6)" strokeWidth={1} fill="none">
-          {/* Eye landmarks connection */}
-          <line
-            x1={landmarks[0][0] * scaleX}
-            y1={landmarks[0][1] * scaleY}
-            x2={landmarks[1][0] * scaleX}
-            y2={landmarks[1][1] * scaleY}
-          />
-          {/* Nose to mouth connection */}
-          <line
-            x1={landmarks[2][0] * scaleX}
-            y1={landmarks[2][1] * scaleY}
-            x2={landmarks[3][0] * scaleX}
-            y2={landmarks[3][1] * scaleY}
-          />
-          <line
-            x1={landmarks[2][0] * scaleX}
-            y1={landmarks[2][1] * scaleY}
-            x2={landmarks[4][0] * scaleX}
-            y2={landmarks[4][1] * scaleY}
-          />
+          <line x1={c[0].x} y1={c[0].y} x2={c[1].x} y2={c[1].y} />
+          <line x1={c[2].x} y1={c[2].y} x2={c[3].x} y2={c[3].y} />
+          <line x1={c[2].x} y1={c[2].y} x2={c[4].x} y2={c[4].y} />
         </g>
       )}
     </svg>
