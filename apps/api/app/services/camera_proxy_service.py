@@ -7,7 +7,6 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, Optional
 
-import httpx
 from common.enums.commands import WorkerCommand
 
 from .camera_delegation_service import camera_delegation_service
@@ -21,39 +20,9 @@ class CameraProxyService:
     """Service for proxying camera operations to workers"""
 
     def __init__(self):
-        self.http_client: Optional[httpx.AsyncClient] = None
-        self.worker_endpoints: Dict[str, str] = {}  # worker_id -> http endpoint
-        self.proxy_timeout = 30.0  # Timeout for worker HTTP requests
-
-    async def initialize(self):
-        """Initialize the proxy service"""
-        self.http_client = httpx.AsyncClient(timeout=self.proxy_timeout)
-        logger.info("Camera proxy service initialized")
-
-    async def shutdown(self):
-        """Shutdown the proxy service"""
-        if self.http_client:
-            await self.http_client.aclose()
-        logger.info("Camera proxy service shutdown")
-
-    def _get_worker_endpoint(self, worker_id: str) -> Optional[str]:
-        """Get HTTP endpoint for a worker"""
-        worker = worker_registry.get_worker(worker_id)
-        if not worker:
-            return None
-
-        # Get worker HTTP port from capabilities, fallback to 8090
-        http_port = 8090
-        if worker.capabilities and "http_port" in worker.capabilities:
-            http_port = worker.capabilities["http_port"]
-
-        # Try IP address first, then hostname
-        if worker.ip_address:
-            return f"http://{worker.ip_address}:{http_port}"
-        elif worker.hostname:
-            return f"http://{worker.hostname}:{http_port}"
-
-        return None
+        # Workers are controlled via command queue + websocket heartbeat updates only.
+        # No direct worker HTTP control plane is supported.
+        pass
 
     async def start_camera_stream(
         self,
@@ -63,8 +32,6 @@ class CameraProxyService:
         device_index: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Delegate camera streaming start to assigned worker"""
-        str(camera_id)
-
         # Find worker assigned to this camera
         worker_id = camera_delegation_service.get_camera_worker(camera_id)
         if not worker_id:
@@ -128,44 +95,7 @@ class CameraProxyService:
             )
 
             if command_id:
-                # Also try direct HTTP call to worker for immediate response
-                endpoint = self._get_worker_endpoint(worker_id)
-                if endpoint and self.http_client:
-                    try:
-                        response = await self.http_client.post(
-                            f"{endpoint}/cameras/{camera_id}/stream/start",
-                            json={
-                                "camera_type": camera_type,
-                                "rtsp_url": rtsp_url,
-                                "device_index": device_index,
-                            },
-                            timeout=10.0,
-                        )
-                        if response.status_code == 200:
-                            result = response.json()
-                            logger.info(
-                                f"Successfully started camera {camera_id} streaming on worker {worker_id}"
-                            )
-
-                            # Broadcast status change
-                            await self._broadcast_camera_status_change(
-                                camera_id, True, worker_id
-                            )
-                            return {
-                                "success": True,
-                                "message": result.get(
-                                    "message", "Camera stream started"
-                                ),
-                                "camera_id": camera_id,
-                                "worker_id": worker_id,
-                                "worker_endpoint": endpoint,
-                            }
-                    except Exception as http_error:
-                        logger.warning(
-                            f"Direct HTTP call to worker failed: {http_error}"
-                        )
-
-                # Fallback to command result - still broadcast status change
+                # Websocket/command-queue architecture: command dispatch is the control path.
                 await self._broadcast_camera_status_change(camera_id, True, worker_id)
                 return {
                     "success": True,
@@ -193,8 +123,6 @@ class CameraProxyService:
 
     async def stop_camera_stream(self, camera_id: int) -> Dict[str, Any]:
         """Delegate camera streaming stop to assigned worker"""
-        str(camera_id)
-
         # Find worker assigned to this camera
         worker_id = camera_delegation_service.get_camera_worker(camera_id)
         if not worker_id:
@@ -213,37 +141,7 @@ class CameraProxyService:
             )
 
             if command_id:
-                # Also try direct HTTP call to worker
-                endpoint = self._get_worker_endpoint(worker_id)
-                if endpoint and self.http_client:
-                    try:
-                        response = await self.http_client.post(
-                            f"{endpoint}/cameras/{camera_id}/stream/stop"
-                        )
-                        if response.status_code == 200:
-                            result = response.json()
-                            logger.info(
-                                f"Successfully stopped camera {camera_id} streaming on worker {worker_id}"
-                            )
-
-                            # Broadcast status change
-                            await self._broadcast_camera_status_change(
-                                camera_id, False, worker_id
-                            )
-                            return {
-                                "success": True,
-                                "message": result.get(
-                                    "message", "Camera stream stopped"
-                                ),
-                                "camera_id": camera_id,
-                                "worker_id": worker_id,
-                            }
-                    except Exception as http_error:
-                        logger.warning(
-                            f"Direct HTTP call to worker failed: {http_error}"
-                        )
-
-                # Fallback to command result - still broadcast status change
+                # Websocket/command-queue architecture: command dispatch is the control path.
                 await self._broadcast_camera_status_change(camera_id, False, worker_id)
                 return {
                     "success": True,
@@ -292,52 +190,8 @@ class CameraProxyService:
         # First check worker's reported streaming status from heartbeat
         streaming_status = self._get_streaming_status_from_worker(worker, camera_id)
 
-        # Try direct HTTP call to worker as fallback
-        endpoint = self._get_worker_endpoint(worker_id)
-        if endpoint and self.http_client:
-            try:
-                response = await self.http_client.get(
-                    f"{endpoint}/cameras/{camera_id}/stream/status", timeout=5.0
-                )
-                if response.status_code == 200:
-                    result = response.json()
-                    result.update(
-                        {
-                            "worker_id": worker_id,
-                            "worker_status": worker.status.value,
-                            "worker_healthy": worker.is_healthy,
-                        }
-                    )
-                    return result
-                else:
-                    # Use streaming status from heartbeat if HTTP call fails
-                    streaming_status.update(
-                        {
-                            "error": f"Worker HTTP status {response.status_code}, using heartbeat data"
-                        }
-                    )
-                    return streaming_status
-
-            except httpx.TimeoutException:
-                # Use streaming status from heartbeat on timeout
-                streaming_status.update(
-                    {"error": "Worker request timeout, using heartbeat data"}
-                )
-                return streaming_status
-            except Exception as e:
-                # Use streaming status from heartbeat on error
-                streaming_status.update(
-                    {
-                        "error": f"Worker communication error: {str(e)}, using heartbeat data"
-                    }
-                )
-                return streaming_status
-        else:
-            # No endpoint available, use heartbeat data
-            streaming_status.update(
-                {"error": "Worker endpoint not available, using heartbeat data"}
-            )
-            return streaming_status
+        # Workers do not expose HTTP endpoints. Status is heartbeat-derived.
+        return streaming_status
 
     def _get_streaming_status_from_worker(
         self, worker: WorkerInfo, camera_id: int

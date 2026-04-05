@@ -20,7 +20,6 @@ import {
   ReloadOutlined,
   BugOutlined,
 } from '@ant-design/icons';
-import { apiClient } from '../services/api';
 
 const { Text } = Typography;
 const { Search } = Input;
@@ -49,6 +48,9 @@ const WorkerLogViewer: React.FC<WorkerLogViewerProps> = ({
   workerId,
   workerName,
 }) => {
+  const workerLogsUnavailableMessage =
+    'Worker HTTP log endpoints were removed. Workers now communicate with backend via websocket/command channels only.';
+
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [streaming, setStreaming] = useState(false);
@@ -85,110 +87,21 @@ const WorkerLogViewer: React.FC<WorkerLogViewerProps> = ({
   const loadRecentLogs = useCallback(async () => {
     if (!workerId) return;
 
-    setLoading(true);
-    setError(null);
-
-    try {
-      console.log('Loading logs for worker:', workerId);
-      console.log(
-        'API call URL:',
-        `/worker-management/workers/${workerId}/logs/recent?limit=100`
-      );
-      const response = await apiClient.get<{ logs: LogEntry[] }>(
-        `/worker-management/workers/${workerId}/logs/recent?limit=100`
-      );
-      console.log('API response:', response);
-      console.log('Response type:', typeof response);
-      console.log('Response.logs:', response.logs);
-
-      if (response && response.logs) {
-        setLogs(response.logs);
-      } else {
-        console.error('Unexpected response structure:', response);
-        setLogs([]);
-      }
-      setTimeout(scrollToBottom, 100); // Allow DOM to update
-    } catch (err) {
-      console.error('Error loading logs:', err);
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      console.error('Error response:', axiosError.response);
-      const errorMsg =
-        axiosError.response?.data?.detail || 'Failed to load logs';
-      setError(errorMsg);
-      notification.error({
-        message: 'Log Loading Failed',
-        description: errorMsg,
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [workerId, notification, scrollToBottom]);
+    setLoading(false);
+    setLogs([]);
+    setError(workerLogsUnavailableMessage);
+  }, [workerId, workerLogsUnavailableMessage]);
 
   // Start streaming logs
   const startStreaming = () => {
     if (!workerId || eventSourceRef.current) return;
 
-    try {
-      const token = localStorage.getItem('access_token');
-      const streamUrl = `${apiClient.baseURL}/worker-management/workers/${workerId}/logs/stream?access_token=${encodeURIComponent(token || '')}`;
-
-      const eventSource = new EventSource(streamUrl);
-
-      eventSource.onopen = () => {
-        setStreaming(true);
-        setError(null);
-        notification.success({
-          message: 'Log Stream Connected',
-          description: 'Real-time logs are now streaming',
-        });
-      };
-
-      eventSource.addEventListener('initial_logs', (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          setLogs(data.logs || []);
-          setTimeout(scrollToBottom, 100);
-        } catch (e) {
-          console.error('Error parsing initial logs:', e);
-        }
-      });
-
-      eventSource.addEventListener('new_logs', (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          setLogs((prev) => [...prev, ...data.logs]);
-          setTimeout(scrollToBottom, 100);
-        } catch (e) {
-          console.error('Error parsing new logs:', e);
-        }
-      });
-
-      eventSource.addEventListener('error', (event: MessageEvent) => {
-        try {
-          const data = JSON.parse(event.data);
-          setError(data.message || 'Stream error occurred');
-        } catch (e) {
-          setError('Connection error occurred');
-        }
-      });
-
-      eventSource.onerror = (event) => {
-        console.error('EventSource error:', event);
-        setStreaming(false);
-        setError('Stream connection failed');
-        eventSource.close();
-        eventSourceRef.current = null;
-      };
-
-      eventSourceRef.current = eventSource;
-    } catch (err) {
-      console.error('Failed to start log stream:', err);
-      setError('Failed to start log stream');
-      notification.error({
-        message: 'Stream Failed',
-        description: 'Failed to start log streaming',
-      });
-    }
+    setStreaming(false);
+    setError(workerLogsUnavailableMessage);
+    notification.info({
+      message: 'Worker Logs Unavailable',
+      description: workerLogsUnavailableMessage,
+    });
   };
 
   // Stop streaming logs
@@ -202,20 +115,11 @@ const WorkerLogViewer: React.FC<WorkerLogViewerProps> = ({
 
   // Generate test logs
   const generateTestLogs = async () => {
-    try {
-      await apiClient.post(`/worker-management/workers/${workerId}/logs/test`);
-      notification.success({
-        message: 'Test Logs Generated',
-        description: 'Test log entries have been generated',
-      });
-    } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      notification.error({
-        message: 'Test Failed',
-        description:
-          axiosError.response?.data?.detail || 'Failed to generate test logs',
-      });
-    }
+    setError(workerLogsUnavailableMessage);
+    notification.info({
+      message: 'Worker Logs Unavailable',
+      description: workerLogsUnavailableMessage,
+    });
   };
 
   // Clear logs

@@ -1,6 +1,6 @@
 import hashlib
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -17,6 +17,15 @@ from ..schemas import (ApiKeyCreate, ApiKeyCreateResponse, ApiKeyResponse,
                        ViewSwitchRequest)
 
 router = APIRouter(prefix="/v1", tags=["Authentication"])
+
+
+def _to_utc_naive(value: Optional[datetime]) -> Optional[datetime]:
+    """Normalize datetimes for TIMESTAMP WITHOUT TIME ZONE columns."""
+    if value is None:
+        return None
+    if value.tzinfo is None or value.utcoffset() is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def _get_effective_tenant_id(user: User, tenant_context: Optional[str]) -> str:
@@ -443,7 +452,7 @@ async def create_api_key(
         hashed_key=hashed_key,
         name=api_key_data.name,
         role=api_key_data.role,
-        expires_at=api_key_data.expires_at,
+        expires_at=_to_utc_naive(api_key_data.expires_at),
     )
 
     db.add(api_key)
@@ -515,6 +524,8 @@ async def update_api_key(
 
     # Update fields
     for field, value in api_key_data.dict(exclude_unset=True).items():
+        if field == "expires_at":
+            value = _to_utc_naive(value)
         setattr(api_key, field, value)
 
     await db.commit()

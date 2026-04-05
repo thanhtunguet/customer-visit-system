@@ -18,7 +18,6 @@ from .routers import (auth, cameras, customers, events, files, health, jobs,
                       lease_management, sites, staff, tenants,
                       webrtc_signaling, workers_consolidated)
 from .services.camera_delegation_service import camera_delegation_service
-from .services.camera_proxy_service import camera_proxy_service
 from .services.worker_command_service import worker_command_service
 from .services.worker_monitor_service import worker_monitor_service
 from .services.worker_registry import worker_registry
@@ -39,17 +38,6 @@ OPENAPI_PUBLIC_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
 _OPENAPI_HTTP_METHODS = frozenset(
     {"get", "post", "put", "patch", "delete", "head", "options"}
 )
-
-
-async def initialize_camera_proxy():
-    """Initialize camera proxy service for worker delegation"""
-    try:
-        await camera_proxy_service.initialize()
-        logging.info(
-            "Camera proxy service initialized - cameras are managed by workers"
-        )
-    except Exception as e:
-        logging.error(f"Failed to initialize camera proxy service: {e}")
 
 
 # Application lifespan management
@@ -79,9 +67,6 @@ async def lifespan(app: FastAPI):
         logging.info("Connected to MinIO")
     except Exception as e:
         logging.warning(f"Failed to connect to MinIO: {e}")
-
-    # Initialize camera proxy service
-    await initialize_camera_proxy()
 
     # Start task manager
     await task_manager.start()
@@ -131,14 +116,6 @@ async def lifespan(app: FastAPI):
     # Shutdown - execute cleanup operations concurrently with timeouts
     logging.info("Starting graceful shutdown...")
 
-    # Create shutdown tasks with timeouts
-    async def cleanup_cameras():
-        try:
-            await camera_proxy_service.shutdown()
-            logging.info("Cleaned up camera proxy service")
-        except Exception as e:
-            logging.error(f"Failed to cleanup camera proxy service: {e}")
-
     # Service cleanup task
     async def cleanup_services():
         try:
@@ -158,9 +135,7 @@ async def lifespan(app: FastAPI):
     # Run cleanup tasks with timeout
     try:
         await asyncio.wait_for(
-            asyncio.gather(
-                cleanup_cameras(), cleanup_services(), return_exceptions=True
-            ),
+            asyncio.gather(cleanup_services(), return_exceptions=True),
             timeout=3.0,  # 3 second total shutdown timeout
         )
     except asyncio.TimeoutError:
