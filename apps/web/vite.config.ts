@@ -6,8 +6,11 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
+    dedupe: ['react', 'react-dom'],
     alias: {
-      '@shared/common': path.resolve(__dirname, '../../packages/ts/common')
+      '@shared/common': path.resolve(__dirname, '../../packages/ts/common'),
+      react: path.resolve(__dirname, 'node_modules/react'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
     }
   },
   server: { 

@@ -22,7 +22,9 @@ import {
   List,
   Tag,
 } from 'antd';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
 import { EditAction, DeleteAction } from '../components/TableActionButtons';
 import { CustomerDetailsModal } from '../components/CustomerDetailsModal';
 import { BulkCustomerMergeModal } from '../components/BulkCustomerMergeModal';
@@ -30,12 +32,11 @@ import { AuthenticatedAvatar } from '../components/AuthenticatedAvatar';
 import { ImageUploadModal } from '../components/ImageUploadModal';
 import { Customer, CustomerCreate } from '../types/api';
 import dayjs from 'dayjs';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 const { Title } = Typography;
 
 export const Customers: React.FC = () => {
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [modalVisible, setModalVisible] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [form] = Form.useForm();
@@ -75,35 +76,50 @@ export const Customers: React.FC = () => {
   const [bulkMergeModalVisible, setBulkMergeModalVisible] = useState(false);
   const [bulkMergeLoading, setBulkMergeLoading] = useState(false);
 
-  useEffect(() => {
-    loadCustomers();
-  }, []);
+  const {
+    data: customers = [],
+    isLoading: loading,
+    refetch: refetchCustomers,
+  } = useQuery({
+    queryKey: queryKeys.customers,
+    queryFn: async () => {
+      try {
+        return await apiClient.getCustomers({ limit: 1000 });
+      } catch (err) {
+        const axiosError = err as { response?: { data?: { detail?: string } } };
+        setError(
+          axiosError.response?.data?.detail || 'Failed to load customers'
+        );
+        throw err;
+      }
+    },
+  });
 
-  const loadCustomers = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const customersData = await apiClient.getCustomers({ limit: 1000 });
-      setCustomers(customersData);
-    } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to load customers');
-    } finally {
-      setLoading(false);
-    }
+  const refreshCustomers = async () => {
+    setError(null);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.customers });
   };
 
-  const handleCreateCustomer = async (values: CustomerCreate) => {
-    try {
-      if (editingCustomer) {
-        await apiClient.updateCustomer(editingCustomer.customer_id, values);
-      } else {
-        await apiClient.createCustomer(values);
-      }
+  const saveCustomerMutation = useMutation({
+    mutationFn: async (values: CustomerCreate) =>
+      editingCustomer
+        ? apiClient.updateCustomer(editingCustomer.customer_id, values)
+        : apiClient.createCustomer(values),
+    onSuccess: async () => {
       setModalVisible(false);
       setEditingCustomer(null);
       form.resetFields();
-      await loadCustomers();
+      await refreshCustomers();
+    },
+    onError: (err) => {
+      const axiosError = err as { response?: { data?: { detail?: string } } };
+      setError(axiosError.response?.data?.detail || 'Failed to save customer');
+    },
+  });
+
+  const handleCreateCustomer = async (values: CustomerCreate) => {
+    try {
+      await saveCustomerMutation.mutateAsync(values);
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(axiosError.response?.data?.detail || 'Failed to save customer');
@@ -124,7 +140,7 @@ export const Customers: React.FC = () => {
   const handleDeleteCustomer = async (customer: Customer) => {
     try {
       await apiClient.deleteCustomer(customer.customer_id);
-      await loadCustomers();
+      await refreshCustomers();
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(
@@ -168,7 +184,7 @@ export const Customers: React.FC = () => {
         try {
           await apiClient.mergeCustomers(similarSourceId, targetId);
           setSimilarVisible(false);
-          await loadCustomers();
+          await refreshCustomers();
         } catch (err) {
           const axiosError = err as {
             response?: { data?: { detail?: string } };
@@ -216,7 +232,7 @@ export const Customers: React.FC = () => {
         try {
           await apiClient.bulkDeleteCustomers(selectedRowKeys);
           setSelectedRowKeys([]);
-          await loadCustomers();
+          await refreshCustomers();
         } catch (err) {
           const axiosError = err as {
             response?: { data?: { detail?: string } };
@@ -270,7 +286,7 @@ export const Customers: React.FC = () => {
 
       // Optionally refresh customers after a delay
       setTimeout(async () => {
-        await loadCustomers();
+        await refreshCustomers();
       }, 5000);
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
@@ -299,7 +315,7 @@ export const Customers: React.FC = () => {
       if (result.visits_processed > 0) {
         setError(null);
         // Reload customers to show updated avatars
-        await loadCustomers();
+        await refreshCustomers();
         // You could also show a success message here
         console.log(
           `✅ Backfilled ${result.visits_processed} face images for customer ${customer.customer_id}`
@@ -469,7 +485,7 @@ export const Customers: React.FC = () => {
         description={error}
         type="error"
         showIcon
-        action={<Button onClick={loadCustomers}>Retry</Button>}
+        action={<Button onClick={() => refetchCustomers()}>Retry</Button>}
       />
     );
   }
@@ -608,7 +624,7 @@ export const Customers: React.FC = () => {
       <ImageUploadModal
         visible={uploadModalVisible}
         onClose={() => setUploadModalVisible(false)}
-        onCustomersChange={loadCustomers}
+        onCustomersChange={refreshCustomers}
       />
 
       <Modal

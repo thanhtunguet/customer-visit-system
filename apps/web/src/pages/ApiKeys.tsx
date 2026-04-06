@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App } from 'antd';
 import {
   Table,
@@ -28,6 +29,7 @@ import type { ColumnsType } from 'antd/es/table';
 import dayjs, { Dayjs } from 'dayjs';
 
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
 import {
   ApiKey,
   ApiKeyCreate,
@@ -48,8 +50,7 @@ const { Text } = Typography;
 
 const ApiKeys: React.FC = () => {
   const { message } = App.useApp();
-  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [keyDisplayModalVisible, setKeyDisplayModalVisible] = useState(false);
@@ -61,41 +62,64 @@ const ApiKeys: React.FC = () => {
   const [createForm] = Form.useForm<ApiKeyFormValues>();
   const [editForm] = Form.useForm<ApiKeyEditFormValues>();
 
-  const loadApiKeys = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await apiClient.getApiKeys();
-      setApiKeys(data);
-    } catch (error) {
-      const axiosError = error as {
-        response?: { data?: { detail?: string }; status?: number };
-        message?: string;
-      };
-      console.error(
-        'API Keys load error:',
-        axiosError.response?.data || axiosError.message
-      );
-      if (axiosError.response?.status === 400) {
-        message.error('Please switch to a tenant view to manage API keys');
-      } else {
-        message.error(
-          'Failed to load API keys: ' +
-            (error.response?.data?.detail || error.message)
-        );
+  const { data: apiKeys = [], isLoading: loading } = useQuery({
+    queryKey: queryKeys.apiKeys,
+    queryFn: async () => {
+      try {
+        return await apiClient.getApiKeys();
+      } catch (error) {
+        const axiosError = error as {
+          response?: { data?: { detail?: string }; status?: number };
+          message?: string;
+        };
+        if (axiosError.response?.status === 400) {
+          message.error('Please switch to a tenant view to manage API keys');
+        } else {
+          message.error(
+            'Failed to load API keys: ' +
+              (axiosError.response?.data?.detail || axiosError.message)
+          );
+        }
+        throw error;
       }
-    } finally {
-      setLoading(false);
-    }
-  }, [message]);
+    },
+  });
 
-  useEffect(() => {
-    // Add a small delay to ensure tenant context is properly set
-    const timer = setTimeout(() => {
-      loadApiKeys();
-    }, 100);
+  const refreshApiKeys = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys });
+  };
 
-    return () => clearTimeout(timer);
-  }, [loadApiKeys]);
+  const createApiKeyMutation = useMutation({
+    mutationFn: (payload: ApiKeyCreate) => apiClient.createApiKey(payload),
+    onSuccess: async (newApiKey) => {
+      setNewApiKeyData(newApiKey);
+      setCreateModalVisible(false);
+      setKeyDisplayModalVisible(true);
+      createForm.resetFields();
+      message.success('API key created successfully!');
+      await refreshApiKeys();
+    },
+  });
+
+  const updateApiKeyMutation = useMutation({
+    mutationFn: ({ keyId, payload }: { keyId: string; payload: ApiKeyUpdate }) =>
+      apiClient.updateApiKey(keyId, payload),
+    onSuccess: async () => {
+      setEditModalVisible(false);
+      setSelectedApiKey(null);
+      editForm.resetFields();
+      message.success('API key updated successfully!');
+      await refreshApiKeys();
+    },
+  });
+
+  const deleteApiKeyMutation = useMutation({
+    mutationFn: (keyId: string) => apiClient.deleteApiKey(keyId),
+    onSuccess: async () => {
+      message.success('API key deleted successfully!');
+      await refreshApiKeys();
+    },
+  });
 
   const handleCreateApiKey = async (values: ApiKeyFormValues) => {
     try {
@@ -108,13 +132,7 @@ const ApiKeys: React.FC = () => {
       };
 
       console.log('Creating API key with payload:', payload);
-      const newApiKey = await apiClient.createApiKey(payload);
-      setNewApiKeyData(newApiKey);
-      setCreateModalVisible(false);
-      setKeyDisplayModalVisible(true);
-      createForm.resetFields();
-      message.success('API key created successfully!');
-      loadApiKeys();
+      await createApiKeyMutation.mutateAsync(payload);
     } catch (error) {
       console.error('API key creation error:', error);
       const axiosError = error as {
@@ -139,12 +157,10 @@ const ApiKeys: React.FC = () => {
           ? values.expires_at.toISOString()
           : undefined,
       };
-      await apiClient.updateApiKey(selectedApiKey.key_id, payload);
-      setEditModalVisible(false);
-      setSelectedApiKey(null);
-      editForm.resetFields();
-      message.success('API key updated successfully!');
-      loadApiKeys();
+      await updateApiKeyMutation.mutateAsync({
+        keyId: selectedApiKey.key_id,
+        payload,
+      });
     } catch (error) {
       const err = error as Error;
       message.error('Failed to update API key: ' + err.message);
@@ -153,9 +169,7 @@ const ApiKeys: React.FC = () => {
 
   const handleDeleteApiKey = async (keyId: string) => {
     try {
-      await apiClient.deleteApiKey(keyId);
-      message.success('API key deleted successfully!');
-      loadApiKeys();
+      await deleteApiKeyMutation.mutateAsync(keyId);
     } catch (error) {
       const err = error as Error;
       message.error('Failed to delete API key: ' + err.message);

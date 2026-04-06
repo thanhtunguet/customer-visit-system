@@ -1,32 +1,29 @@
-import React, { useState, useCallback, ReactNode } from 'react';
+import React, { useCallback, ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../services/api';
 import { TenantContext, TenantContextValue } from './TenantContextInternal';
-import type { Tenant } from '../types/api';
+import { queryKeys } from '../query/keys';
 
 interface TenantProviderProps {
   children: ReactNode;
 }
 
 export const TenantProvider: React.FC<TenantProviderProps> = ({ children }) => {
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
+
+  const { data: tenants = [], isLoading: loading, refetch } = useQuery({
+    queryKey: queryKeys.tenants,
+    queryFn: () => apiClient.getTenants(),
+    enabled: !!localStorage.getItem('access_token'),
+  });
 
   const loadTenants = useCallback(async () => {
-    try {
-      setLoading(true);
-      const data = await apiClient.getTenants();
-      setTenants(data);
-    } catch (error) {
-      console.error('Failed to load tenants:', error);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    await refetch();
+  }, [refetch]);
 
   const refreshTenants = useCallback(async () => {
-    await loadTenants();
-  }, [loadTenants]);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.tenants });
+  }, [queryClient]);
 
   const value: TenantContextValue = {
     tenants,

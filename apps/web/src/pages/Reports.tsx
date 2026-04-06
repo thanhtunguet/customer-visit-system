@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Card,
   Row,
@@ -42,6 +43,7 @@ import {
 // import type { RangePickerProps } from 'antd/es/date-picker';
 import dayjs from 'dayjs';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -72,7 +74,6 @@ const COLORS = {
 // Note: Peak hours data now calculated from real API data
 
 export const Reports: React.FC = () => {
-  const [loading, setLoading] = useState(false);
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState<[string | null, string | null]>([
     dayjs().subtract(30, 'days').format('YYYY-MM-DD'),
@@ -157,8 +158,6 @@ export const Reports: React.FC = () => {
 
   const loadReportsData = useCallback(async () => {
     try {
-      setLoading(true);
-
       // Prepare API parameters
       const params: Record<string, string | undefined> = {
         granularity,
@@ -409,16 +408,20 @@ export const Reports: React.FC = () => {
           console.error('Failed to load site performance data:', siteError);
         }
       }
+
+      // TanStack Query requires a defined value from queryFn.
+      return { loaded: true as const };
     } catch (error) {
       console.error('Failed to load reports data:', error);
-    } finally {
-      setLoading(false);
+      throw error;
     }
   }, [dateRange, selectedSites, granularity]);
 
-  useEffect(() => {
-    loadReportsData();
-  }, [loadReportsData]);
+  const reportsQuery = useQuery({
+    queryKey: queryKeys.reports(granularity, selectedSites, dateRange),
+    queryFn: loadReportsData,
+  });
+  const loading = reportsQuery.isFetching;
 
   const handleExport = (
     type: 'visitor-trends' | 'demographics' | 'site-comparison'
@@ -437,12 +440,8 @@ export const Reports: React.FC = () => {
     link.click();
   };
 
-  const handleRefresh = () => {
-    setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setLoading(false);
-    }, 1000);
+  const handleRefresh = async () => {
+    await reportsQuery.refetch();
   };
 
   return (

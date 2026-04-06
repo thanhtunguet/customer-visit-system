@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Card,
@@ -34,6 +35,7 @@ import { apiClient } from '../services/api';
 import type { ColumnsType } from 'antd/es/table';
 import { WorkerStatus, WorkerStatusHelper } from '@shared/common';
 import WorkerLogViewer from '../components/WorkerLogViewer';
+import { queryKeys } from '../query/keys';
 
 const { Title } = Typography;
 const { Search } = Input;
@@ -87,6 +89,7 @@ const normalizeWorker = (worker: WorkerApi): Worker => ({
 // WorkersResponse shape no longer used directly
 
 const Workers: React.FC = () => {
+  const queryClient = useQueryClient();
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [cameras, setCameras] = useState<Camera[]>([]);
@@ -132,18 +135,6 @@ const Workers: React.FC = () => {
       }
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Load workers when filters change
-  useEffect(() => {
-    loadWorkers();
-
-    // Auto-refresh every 30 seconds (fallback)
-    const interval = setInterval(loadWorkers, 30000);
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, [statusFilter, siteFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setupWebSocket = useCallback(() => {
     // Clean up existing connection first
@@ -320,10 +311,8 @@ const Workers: React.FC = () => {
     }
   }, []); // No dependencies needed as it uses refs and doesn't depend on state
 
-  const loadWorkers = useCallback(async () => {
+  const loadWorkersData = useCallback(async () => {
     try {
-      setLoading(true);
-
       // Load workers and sites first
       const [workersResponse, sitesResponse] = await Promise.all([
         apiClient.getWorkers({
@@ -355,13 +344,27 @@ const Workers: React.FC = () => {
         offline_count: workersResponse.offline_count,
         error_count: workersResponse.error_count,
       });
+      return true;
     } catch (error) {
       console.error('Failed to load workers:', error);
       message.error('Failed to load workers');
-    } finally {
-      setLoading(false);
+      throw error;
     }
   }, [statusFilter]); // Only depend on statusFilter as it's used in the API call
+
+  const workersQuery = useQuery({
+    queryKey: queryKeys.workers(statusFilter),
+    queryFn: loadWorkersData,
+    refetchInterval: 30000,
+  });
+
+  useEffect(() => {
+    setLoading(workersQuery.isFetching);
+  }, [workersQuery.isFetching]);
+
+  const loadWorkers = useCallback(async () => {
+    await workersQuery.refetch();
+  }, [workersQuery]);
 
   const handleCleanupStaleWorkers = async () => {
     try {
@@ -384,7 +387,9 @@ const Workers: React.FC = () => {
         try {
           await apiClient.deleteWorker(workerId);
           message.success('Worker deleted successfully');
-          await loadWorkers();
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.workers(statusFilter),
+          });
         } catch (error) {
           console.error('Failed to delete worker:', error);
           message.error('Failed to delete worker');

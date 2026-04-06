@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -12,6 +13,7 @@ import {
 } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
 import { EditAction, DeleteAction } from '../components/TableActionButtons';
 import { Site, SiteCreate } from '../types/api';
 import dayjs from 'dayjs';
@@ -19,42 +21,54 @@ import dayjs from 'dayjs';
 const { Title } = Typography;
 
 export const Sites: React.FC = () => {
-  const [sites, setSites] = useState<Site[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [modalVisible, setModalVisible] = useState(false);
   const [form] = Form.useForm();
   const [error, setError] = useState<string | null>(null);
   const [editingSite, setEditingSite] = useState<Site | null>(null);
 
-  useEffect(() => {
-    loadSites();
-  }, []);
+  const {
+    data: sites = [],
+    isLoading: loading,
+    refetch: refetchSites,
+  } = useQuery({
+    queryKey: queryKeys.sites,
+    queryFn: () => apiClient.getSites(),
+  });
 
-  const loadSites = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const sitesData = await apiClient.getSites();
-      setSites(sitesData);
-    } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to load sites');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCreateSite = async (values: SiteCreate) => {
-    try {
-      if (editingSite) {
-        await apiClient.updateSite(editingSite.site_id, values);
-      } else {
-        await apiClient.createSite(values);
-      }
+  const saveSiteMutation = useMutation({
+    mutationFn: async (values: SiteCreate) =>
+      editingSite
+        ? apiClient.updateSite(editingSite.site_id, values)
+        : apiClient.createSite(values),
+    onSuccess: async () => {
       setModalVisible(false);
       setEditingSite(null);
       form.resetFields();
-      await loadSites();
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.sites });
+    },
+    onError: (err) => {
+      const axiosError = err as { response?: { data?: { detail?: string } } };
+      setError(axiosError.response?.data?.detail || 'Failed to save site');
+    },
+  });
+
+  const deleteSiteMutation = useMutation({
+    mutationFn: async (siteId: number) => apiClient.deleteSite(siteId),
+    onSuccess: async () => {
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.sites });
+    },
+    onError: (err) => {
+      const axiosError = err as { response?: { data?: { detail?: string } } };
+      setError(axiosError.response?.data?.detail || 'Failed to delete site');
+    },
+  });
+
+  const handleCreateSite = async (values: SiteCreate) => {
+    try {
+      await saveSiteMutation.mutateAsync(values);
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(axiosError.response?.data?.detail || 'Failed to save site');
@@ -72,8 +86,7 @@ export const Sites: React.FC = () => {
 
   const handleDeleteSite = async (site: Site) => {
     try {
-      await apiClient.deleteSite(site.site_id);
-      await loadSites();
+      await deleteSiteMutation.mutateAsync(site.site_id);
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(axiosError.response?.data?.detail || 'Failed to delete site');
@@ -147,7 +160,7 @@ export const Sites: React.FC = () => {
         description={error}
         type="error"
         showIcon
-        action={<Button onClick={loadSites}>Retry</Button>}
+        action={<Button onClick={() => refetchSites()}>Retry</Button>}
       />
     );
   }
@@ -206,7 +219,7 @@ export const Sites: React.FC = () => {
           form.resetFields();
         }}
         onOk={() => form.submit()}
-        confirmLoading={loading}
+        confirmLoading={saveSiteMutation.isPending}
       >
         <Form form={form} layout="vertical" onFinish={handleCreateSite}>
           <Form.Item

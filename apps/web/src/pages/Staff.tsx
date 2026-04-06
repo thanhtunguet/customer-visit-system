@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -13,6 +14,7 @@ import {
 } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
 import { Staff, Site, StaffCreate } from '../types/api';
 import { StaffDetailsModal } from '../components/StaffDetailsModal';
 import {
@@ -25,9 +27,7 @@ import dayjs from 'dayjs';
 const { Title } = Typography;
 
 export const StaffPage: React.FC = () => {
-  const [staff, setStaff] = useState<Staff[]>([]);
-  const [sites, setSites] = useState<Site[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [modalVisible, setModalVisible] = useState(false);
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [selectedStaffId, setSelectedStaffId] = useState<number | null>(null);
@@ -35,39 +35,56 @@ export const StaffPage: React.FC = () => {
   const [form] = Form.useForm();
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const { data: staff = [], isLoading: loadingStaff } = useQuery({
+    queryKey: queryKeys.staff,
+    queryFn: () => apiClient.getStaff(),
+  });
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const [staffData, sitesData] = await Promise.all([
-        apiClient.getStaff(),
-        apiClient.getSites(),
-      ]);
-      setStaff(staffData);
-      setSites(sitesData);
-    } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: sites = [], isLoading: loadingSites, refetch: refetchSites } =
+    useQuery({
+      queryKey: queryKeys.sites,
+      queryFn: () => apiClient.getSites(),
+    });
 
-  const handleCreateStaff = async (values: StaffCreate) => {
-    try {
-      if (editingStaff) {
-        await apiClient.updateStaff(editingStaff.staff_id, values);
-      } else {
-        await apiClient.createStaff(values);
-      }
+  const loading = loadingStaff || loadingSites;
+
+  const saveStaffMutation = useMutation({
+    mutationFn: async (values: StaffCreate) =>
+      editingStaff
+        ? apiClient.updateStaff(editingStaff.staff_id, values)
+        : apiClient.createStaff(values),
+    onSuccess: async () => {
       setModalVisible(false);
       setEditingStaff(null);
       form.resetFields();
-      await loadData();
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
+    },
+    onError: (err) => {
+      const axiosError = err as { response?: { data?: { detail?: string } } };
+      setError(
+        axiosError.response?.data?.detail || 'Failed to save staff member'
+      );
+    },
+  });
+
+  const deleteStaffMutation = useMutation({
+    mutationFn: async (staffId: number) => apiClient.deleteStaff(staffId),
+    onSuccess: async () => {
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
+    },
+    onError: (err) => {
+      const axiosError = err as { response?: { data?: { detail?: string } } };
+      setError(
+        axiosError.response?.data?.detail || 'Failed to delete staff member'
+      );
+    },
+  });
+
+  const handleCreateStaff = async (values: StaffCreate) => {
+    try {
+      await saveStaffMutation.mutateAsync(values);
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(
@@ -100,8 +117,7 @@ export const StaffPage: React.FC = () => {
 
   const handleDeleteStaff = async (staffMember: Staff) => {
     try {
-      await apiClient.deleteStaff(staffMember.staff_id);
-      await loadData();
+      await deleteStaffMutation.mutateAsync(staffMember.staff_id);
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(
@@ -197,7 +213,16 @@ export const StaffPage: React.FC = () => {
         description={error}
         type="error"
         showIcon
-        action={<Button onClick={loadData}>Retry</Button>}
+        action={
+          <Button
+            onClick={async () => {
+              await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
+              await refetchSites();
+            }}
+          >
+            Retry
+          </Button>
+        }
       />
     );
   }
@@ -257,7 +282,7 @@ export const StaffPage: React.FC = () => {
           form.resetFields();
         }}
         onOk={() => form.submit()}
-        confirmLoading={loading}
+        confirmLoading={saveStaffMutation.isPending}
       >
         <Form form={form} layout="vertical" onFinish={handleCreateStaff}>
           <Form.Item

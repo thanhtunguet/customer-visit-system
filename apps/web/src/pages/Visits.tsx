@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Card,
   Row,
@@ -38,6 +39,7 @@ interface ApiError {
 }
 import type { Visit, Site } from '../types/api';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
 import { CustomerFaceGallery } from '../components/CustomerFaceGallery';
 
 const { Title, Text } = Typography;
@@ -214,6 +216,7 @@ const SEED_SITES: Site[] = [
 
 export const VisitsPage: React.FC = () => {
   const { message } = App.useApp();
+  const queryClient = useQueryClient();
   const [visits, setVisits] = useState<Visit[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
@@ -241,45 +244,59 @@ export const VisitsPage: React.FC = () => {
     undefined
   );
 
-  // Load initial data from API
-  const loadInitialData = useCallback(async () => {
-    setLoading(true);
-    setVisits([]);
-    setNextCursor(undefined);
-    setHasMore(true);
-
-    try {
-      // Load sites and initial visits
-      const [fetchedSites, visitsResponse] = await Promise.all([
-        apiClient.getSites(),
-        apiClient.getVisits({
-          limit: 50,
-          site_id:
-            selectedSites.length > 0 ? selectedSites.join(',') : undefined,
-          start_time: dateRange[0] || undefined,
-          end_time: dateRange[1] || undefined,
-        }),
-      ]);
-
-      setSites(fetchedSites);
-      setVisits(visitsResponse.visits);
-      setHasMore(visitsResponse.has_more);
-      setNextCursor(visitsResponse.next_cursor);
-    } catch (error) {
-      console.error('Failed to load data:', error);
-
-      // Fallback to seed data on error for development
-      setSites(SEED_SITES);
-      setVisits(SEED_VISITS);
-      setHasMore(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedSites, dateRange]);
+  const initialDataQuery = useQuery({
+    queryKey: queryKeys.visits(selectedSites, dateRange),
+    queryFn: async () => {
+      try {
+        const [fetchedSites, visitsResponse] = await Promise.all([
+          apiClient.getSites(),
+          apiClient.getVisits({
+            limit: 50,
+            site_id:
+              selectedSites.length > 0 ? selectedSites.join(',') : undefined,
+            start_time: dateRange[0] || undefined,
+            end_time: dateRange[1] || undefined,
+          }),
+        ]);
+        return {
+          sites: fetchedSites,
+          visits: visitsResponse.visits,
+          hasMore: visitsResponse.has_more,
+          nextCursor: visitsResponse.next_cursor,
+        };
+      } catch (error) {
+        console.error('Failed to load data:', error);
+        return {
+          sites: SEED_SITES,
+          visits: SEED_VISITS,
+          hasMore: false,
+          nextCursor: undefined,
+        };
+      }
+    },
+  });
 
   useEffect(() => {
-    loadInitialData();
-  }, [loadInitialData]);
+    if (!initialDataQuery.data) return;
+    setSites(initialDataQuery.data.sites);
+    setVisits(initialDataQuery.data.visits);
+    setHasMore(initialDataQuery.data.hasMore);
+    setNextCursor(initialDataQuery.data.nextCursor);
+  }, [initialDataQuery.data]);
+
+  useEffect(() => {
+    setLoading(initialDataQuery.isFetching && visits.length === 0);
+  }, [initialDataQuery.isFetching, visits.length]);
+
+  const loadInitialData = useCallback(async () => {
+    const result = await initialDataQuery.refetch();
+    if (result.data) {
+      setSites(result.data.sites);
+      setVisits(result.data.visits);
+      setHasMore(result.data.hasMore);
+      setNextCursor(result.data.nextCursor);
+    }
+  }, [initialDataQuery]);
 
   // Load more visits for infinite scroll
   const loadMoreVisits = useCallback(async () => {
@@ -1008,7 +1025,9 @@ export const VisitsPage: React.FC = () => {
                             );
                             message.success('Visit removed');
                             setIsModalVisible(false);
-                            await loadInitialData();
+                            await queryClient.invalidateQueries({
+                              queryKey: queryKeys.visits(selectedSites, dateRange),
+                            });
                           } catch (e: unknown) {
                             const error = e as ApiError;
                             message.error(
@@ -1048,7 +1067,9 @@ export const VisitsPage: React.FC = () => {
             setReassignOpen(false);
             setIsModalVisible(false);
             setReassignTarget('');
-            await loadInitialData();
+            await queryClient.invalidateQueries({
+              queryKey: queryKeys.visits(selectedSites, dateRange),
+            });
           } catch (e: unknown) {
             const error = e as ApiError;
             message.error(

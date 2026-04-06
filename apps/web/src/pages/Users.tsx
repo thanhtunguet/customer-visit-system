@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -35,15 +36,15 @@ import {
   UserRole,
 } from '../types/api';
 import { useTenants } from '../contexts/useTenants';
+import { queryKeys } from '../query/keys';
 
 const { Option } = Select;
 const { Title } = Typography;
 
 export const Users: React.FC = () => {
   const { message } = App.useApp();
-  const [users, setUsers] = useState<User[]>([]);
+  const queryClient = useQueryClient();
   const { tenants } = useTenants();
-  const [loading, setLoading] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
@@ -53,30 +54,84 @@ export const Users: React.FC = () => {
   const [editForm] = Form.useForm<UserUpdate>();
   const [passwordForm] = Form.useForm<UserPasswordUpdate>();
 
-  const loadUsers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await apiClient.getUsers();
-      setUsers(data);
-    } catch (error) {
-      message.error('Failed to load users');
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, [message]);
+  const { data: users = [], isLoading: loading } = useQuery({
+    queryKey: queryKeys.users,
+    queryFn: async () => {
+      try {
+        return await apiClient.getUsers();
+      } catch (error) {
+        message.error('Failed to load users');
+        throw error;
+      }
+    },
+  });
 
-  useEffect(() => {
-    loadUsers();
-  }, [loadUsers]);
+  const refreshUsers = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.users });
+  };
 
-  const handleCreateUser = async (values: UserCreate) => {
-    try {
-      await apiClient.createUser(values);
+  const createUserMutation = useMutation({
+    mutationFn: (values: UserCreate) => apiClient.createUser(values),
+    onSuccess: async () => {
       message.success('User created successfully');
       setCreateModalVisible(false);
       createForm.resetFields();
-      loadUsers();
+      await refreshUsers();
+    },
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: ({ userId, values }: { userId: string; values: UserUpdate }) =>
+      apiClient.updateUser(userId, values),
+    onSuccess: async () => {
+      message.success('User updated successfully');
+      setEditModalVisible(false);
+      editForm.resetFields();
+      setSelectedUser(null);
+      await refreshUsers();
+    },
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: ({
+      userId,
+      values,
+    }: {
+      userId: string;
+      values: UserPasswordUpdate;
+    }) => apiClient.changeUserPassword(userId, values),
+    onSuccess: () => {
+      message.success('Password changed successfully');
+      setPasswordModalVisible(false);
+      passwordForm.resetFields();
+      setSelectedUser(null);
+    },
+  });
+
+  const toggleUserStatusMutation = useMutation({
+    mutationFn: (userId: string) => apiClient.toggleUserStatus(userId),
+    onSuccess: async (_, userId) => {
+      const user = users.find((u) => u.user_id === userId);
+      if (user) {
+        message.success(
+          `User ${user.is_active ? 'disabled' : 'enabled'} successfully`
+        );
+      }
+      await refreshUsers();
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: (userId: string) => apiClient.deleteUser(userId),
+    onSuccess: async () => {
+      message.success('User deleted successfully');
+      await refreshUsers();
+    },
+  });
+
+  const handleCreateUser = async (values: UserCreate) => {
+    try {
+      await createUserMutation.mutateAsync(values);
     } catch (error) {
       const axiosError = error as { response?: { data?: { detail?: string } } };
       message.error(
@@ -89,12 +144,10 @@ export const Users: React.FC = () => {
     if (!selectedUser) return;
 
     try {
-      await apiClient.updateUser(selectedUser.user_id, values);
-      message.success('User updated successfully');
-      setEditModalVisible(false);
-      editForm.resetFields();
-      setSelectedUser(null);
-      loadUsers();
+      await updateUserMutation.mutateAsync({
+        userId: selectedUser.user_id,
+        values,
+      });
     } catch (error) {
       const axiosError = error as { response?: { data?: { detail?: string } } };
       message.error(
@@ -107,11 +160,10 @@ export const Users: React.FC = () => {
     if (!selectedUser) return;
 
     try {
-      await apiClient.changeUserPassword(selectedUser.user_id, values);
-      message.success('Password changed successfully');
-      setPasswordModalVisible(false);
-      passwordForm.resetFields();
-      setSelectedUser(null);
+      await changePasswordMutation.mutateAsync({
+        userId: selectedUser.user_id,
+        values,
+      });
     } catch (error) {
       const axiosError = error as { response?: { data?: { detail?: string } } };
       message.error(
@@ -122,11 +174,7 @@ export const Users: React.FC = () => {
 
   const handleToggleStatus = async (user: User) => {
     try {
-      await apiClient.toggleUserStatus(user.user_id);
-      message.success(
-        `User ${user.is_active ? 'disabled' : 'enabled'} successfully`
-      );
-      loadUsers();
+      await toggleUserStatusMutation.mutateAsync(user.user_id);
     } catch (error) {
       const axiosError = error as { response?: { data?: { detail?: string } } };
       message.error(
@@ -137,9 +185,7 @@ export const Users: React.FC = () => {
 
   const handleDeleteUser = async (user: User) => {
     try {
-      await apiClient.deleteUser(user.user_id);
-      message.success('User deleted successfully');
-      loadUsers();
+      await deleteUserMutation.mutateAsync(user.user_id);
     } catch (error) {
       const axiosError = error as { response?: { data?: { detail?: string } } };
       message.error(

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -28,6 +29,7 @@ import { MultiCameraStreamView } from '../components/MultiCameraStreamView';
 import { EditAction, DeleteAction } from '../components/TableActionButtons';
 import { CameraForm } from '../components/CameraForm';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
 import { Camera, Site, CameraType, CameraCreate } from '../types/api';
 import dayjs from 'dayjs';
 
@@ -35,9 +37,7 @@ const { Title } = Typography;
 
 export const Cameras: React.FC = () => {
   const { message } = App.useApp();
-  const [cameras, setCameras] = useState<Camera[]>([]);
-  const [sites, setSites] = useState<Site[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [modalVisible, setModalVisible] = useState(false);
   const [editingCamera, setEditingCamera] = useState<Camera | null>(null);
   const [selectedSite, setSelectedSite] = useState<number | null>(null);
@@ -59,15 +59,32 @@ export const Cameras: React.FC = () => {
 
   // WebRTC streaming state
 
-  useEffect(() => {
-    loadSites();
-  }, []);
+  const {
+    data: sites = [],
+    isLoading: loadingSites,
+    refetch: refetchSites,
+  } = useQuery({
+    queryKey: queryKeys.sites,
+    queryFn: () => apiClient.getSites(),
+  });
 
   useEffect(() => {
-    if (selectedSite) {
-      loadCameras(selectedSite);
+    if (!selectedSite && sites.length > 0) {
+      setSelectedSite(sites[0].site_id);
     }
-  }, [selectedSite]);
+  }, [sites, selectedSite]);
+
+  const {
+    data: cameras = [],
+    isLoading: loadingCameras,
+    refetch: refetchCameras,
+  } = useQuery({
+    queryKey: queryKeys.cameras(selectedSite),
+    queryFn: () => apiClient.getCameras(selectedSite as number),
+    enabled: selectedSite !== null,
+  });
+
+  const loading = loadingSites || loadingCameras;
 
   // Real-time camera status updates using Server-Sent Events
   useEffect(() => {
@@ -210,52 +227,33 @@ export const Cameras: React.FC = () => {
     };
   }, [selectedSite, cameras]);
 
-  const loadSites = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const sitesData = await apiClient.getSites();
-      setSites(sitesData);
-      if (sitesData.length > 0) {
-        setSelectedSite(sitesData[0].site_id);
-      }
-    } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to load sites');
-    } finally {
-      setLoading(false);
-    }
+  const refreshCameras = async () => {
+    if (selectedSite === null) return;
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.cameras(selectedSite),
+    });
   };
 
-  const loadCameras = async (siteId: number) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const camerasData = await apiClient.getCameras(siteId);
-      setCameras(camerasData);
-    } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to load cameras');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCreateCamera = async (values: CameraCreate) => {
-    try {
-      if (editingCamera) {
-        await apiClient.updateCamera(
-          selectedSite,
-          editingCamera.camera_id,
-          values
-        );
-      } else {
-        await apiClient.createCamera(selectedSite, values);
-      }
+  const saveCameraMutation = useMutation({
+    mutationFn: async (values: CameraCreate) =>
+      editingCamera
+        ? apiClient.updateCamera(selectedSite as number, editingCamera.camera_id, values)
+        : apiClient.createCamera(selectedSite as number, values),
+    onSuccess: async () => {
       setModalVisible(false);
       setEditingCamera(null);
       form.resetFields();
-      await loadCameras(selectedSite);
+      await refreshCameras();
+    },
+    onError: (err) => {
+      const axiosError = err as { response?: { data?: { detail?: string } } };
+      setError(axiosError.response?.data?.detail || 'Failed to save camera');
+    },
+  });
+
+  const handleCreateCamera = async (values: CameraCreate) => {
+    try {
+      await saveCameraMutation.mutateAsync(values);
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(axiosError.response?.data?.detail || 'Failed to save camera');
@@ -276,7 +274,7 @@ export const Cameras: React.FC = () => {
   const handleDeleteCamera = async (camera: Camera) => {
     try {
       await apiClient.deleteCamera(selectedSite, camera.camera_id);
-      await loadCameras(selectedSite);
+      await refreshCameras();
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(axiosError.response?.data?.detail || 'Failed to delete camera');
@@ -559,7 +557,13 @@ export const Cameras: React.FC = () => {
         type="error"
         showIcon
         action={
-          <Button onClick={() => selectedSite && loadCameras(selectedSite)}>
+          <Button
+            onClick={async () => {
+              setError(null);
+              await refetchSites();
+              await refetchCameras();
+            }}
+          >
             Retry
           </Button>
         }
@@ -650,7 +654,7 @@ export const Cameras: React.FC = () => {
           form.resetFields();
         }}
         onOk={() => form.submit()}
-        confirmLoading={loading}
+        confirmLoading={saveCameraMutation.isPending}
       >
         <Form form={form} layout="vertical" onFinish={handleCreateCamera}>
           <CameraForm form={form} selectedSite={selectedSite} />
