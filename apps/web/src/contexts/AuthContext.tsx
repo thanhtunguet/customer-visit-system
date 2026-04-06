@@ -52,7 +52,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   }, [fetchUser]);
 
   return (
-    <AuthContext.Provider value={{ currentUser, loading, error, refetch: fetchUser }}>
+    <AuthContext.Provider
+      value={{ currentUser, loading, error, refetch: fetchUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

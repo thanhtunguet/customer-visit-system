@@ -41,11 +41,14 @@ export const StaffPage: React.FC = () => {
     queryFn: () => apiClient.getStaff(),
   });
 
-  const { data: sites = [], isLoading: loadingSites, refetch: refetchSites } =
-    useQuery({
-      queryKey: queryKeys.sites,
-      queryFn: () => apiClient.getSites(),
-    });
+  const {
+    data: sites = [],
+    isLoading: loadingSites,
+    refetch: refetchSites,
+  } = useQuery({
+    queryKey: queryKeys.sites,
+    queryFn: () => apiClient.getSites(),
+  });
 
   const loading = loadingStaff || loadingSites;
 
@@ -205,7 +208,9 @@ export const StaffPage: React.FC = () => {
         action={
           <Button
             onClick={async () => {
-              await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
+              await queryClient.invalidateQueries({
+                queryKey: queryKeys.staff,
+              });
               await refetchSites();
             }}
           >

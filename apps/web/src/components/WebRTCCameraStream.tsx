@@ -368,7 +368,7 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       candidate?: string;
       sdpMid?: string;
       sdpMLineIndex?: number;
-      }) => {
+    }) => {
       if (!peerConnectionRef.current) {
         return;
       }
@@ -546,9 +546,7 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       }
     } catch (err: unknown) {
       const error = toApiError(err);
-      setError(
-        getApiErrorDetail(error, 'Failed to start WebRTC stream')
-      );
+      setError(getApiErrorDetail(error, 'Failed to start WebRTC stream'));
       updateConnectionState('error');
       message.error('Failed to start WebRTC stream');
     } finally {

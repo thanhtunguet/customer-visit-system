@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { vi, describe, it, expect, beforeEach, MockedFunction } from 'vitest';
 import { TenantsPage } from '../../pages/Tenants';
@@ -57,11 +58,22 @@ const mockTenantAdminUser = {
   tenant_id: 'test-tenant-1',
 };
 
+const createTestQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
 const renderWithProviders = (component: React.ReactElement) => {
+  const queryClient = createTestQueryClient();
   return render(
-    <TenantProvider>
-      <BrowserRouter>{component}</BrowserRouter>
-    </TenantProvider>
+    <QueryClientProvider client={queryClient}>
+      <TenantProvider>
+        <BrowserRouter>{component}</BrowserRouter>
+      </TenantProvider>
+    </QueryClientProvider>
   );
 };
 

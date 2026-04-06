@@ -11,7 +11,11 @@ interface TenantProviderProps {
 export const TenantProvider: React.FC<TenantProviderProps> = ({ children }) => {
   const queryClient = useQueryClient();
 
-  const { data: tenants = [], isLoading: loading, refetch } = useQuery({
+  const {
+    data: tenants = [],
+    isLoading: loading,
+    refetch,
+  } = useQuery({
     queryKey: queryKeys.tenants,
     queryFn: () => apiClient.getTenants(),
     enabled: !!localStorage.getItem('access_token'),

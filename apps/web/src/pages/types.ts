@@ -14,10 +14,7 @@ export interface ApiError {
   message?: string;
 }
 
-export const getApiErrorDetail = (
-  error: unknown,
-  fallback: string
-): string => {
+export const getApiErrorDetail = (error: unknown, fallback: string): string => {
   const apiError = error as ApiError;
   return (
     apiError.response?.data?.detail ||

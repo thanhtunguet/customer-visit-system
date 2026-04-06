@@ -40,30 +40,37 @@ export const Dashboard: React.FC = () => {
   const dashboardQuery = useQuery({
     queryKey: queryKeys.dashboard,
     queryFn: async () => {
-      const [customers, staff, visitsResponse, sites, visitorReport, healthCheck, workers] =
-        await Promise.all([
-          apiClient.getCustomers({ limit: 1000 }),
-          apiClient.getStaff(),
-          apiClient.getVisits({ limit: 10 }),
-          apiClient.getSites(),
-          apiClient.getVisitorReport({
-            granularity: 'day',
-            start_date: dayjs().subtract(7, 'days').toISOString(),
-            end_date: dayjs().toISOString(),
-          }),
-          apiClient.getHealth().catch(() => ({
-            status: 'error',
-            env: 'unknown',
-            timestamp: new Date().toISOString(),
-          })),
-          apiClient.getWorkers().catch(() => ({
-            workers: [],
-            total_count: 0,
-            online_count: 0,
-            offline_count: 0,
-            error_count: 0,
-          })),
-        ]);
+      const [
+        customers,
+        staff,
+        visitsResponse,
+        sites,
+        visitorReport,
+        healthCheck,
+        workers,
+      ] = await Promise.all([
+        apiClient.getCustomers({ limit: 1000 }),
+        apiClient.getStaff(),
+        apiClient.getVisits({ limit: 10 }),
+        apiClient.getSites(),
+        apiClient.getVisitorReport({
+          granularity: 'day',
+          start_date: dayjs().subtract(7, 'days').toISOString(),
+          end_date: dayjs().toISOString(),
+        }),
+        apiClient.getHealth().catch(() => ({
+          status: 'error',
+          env: 'unknown',
+          timestamp: new Date().toISOString(),
+        })),
+        apiClient.getWorkers().catch(() => ({
+          workers: [],
+          total_count: 0,
+          online_count: 0,
+          offline_count: 0,
+          error_count: 0,
+        })),
+      ]);
       return {
         customers,
         staff,
@@ -105,8 +112,10 @@ export const Dashboard: React.FC = () => {
     return {
       totalCustomers: data.customers.length,
       totalStaff: data.staff.length,
-      totalVisits: totalVisitsFromReport > 0 ? totalVisitsFromReport : data.visits.length,
-      todayVisits: todayVisitsFromReport > 0 ? todayVisitsFromReport : todayVisits,
+      totalVisits:
+        totalVisitsFromReport > 0 ? totalVisitsFromReport : data.visits.length,
+      todayVisits:
+        todayVisitsFromReport > 0 ? todayVisitsFromReport : todayVisits,
       activeSites: data.sites.length,
     };
   }, [dashboardQuery.data]);
@@ -119,10 +128,12 @@ export const Dashboard: React.FC = () => {
       totalVisits: item.total_visits,
       customerVisits: Math.round(item.total_visits * 0.8),
       staffVisits: Math.round(item.total_visits * 0.2),
-      uniqueVisitors: item.unique_visitors || Math.round(item.total_visits * 0.7),
+      uniqueVisitors:
+        item.unique_visitors || Math.round(item.total_visits * 0.7),
       repeatVisitors: Math.max(
         0,
-        item.total_visits - (item.unique_visitors || Math.round(item.total_visits * 0.7))
+        item.total_visits -
+          (item.unique_visitors || Math.round(item.total_visits * 0.7))
       ),
     }));
   }, [dashboardQuery.data]);
@@ -134,7 +145,8 @@ export const Dashboard: React.FC = () => {
     const workers = dashboardQuery.data?.workers;
     return {
       api: healthCheck?.status === 'ok' ? 'online' : 'error',
-      processing: workers && workers.online_count > 0 ? 'processing' : 'offline',
+      processing:
+        workers && workers.online_count > 0 ? 'processing' : 'offline',
       database: healthCheck?.status === 'ok' ? 'online' : 'error',
     } as {
       api: 'online' | 'offline' | 'error';
@@ -147,7 +159,10 @@ export const Dashboard: React.FC = () => {
     return (
       <Alert
         message="Dashboard Error"
-        description={getApiErrorDetail(queryError, 'Failed to load dashboard data')}
+        description={getApiErrorDetail(
+          queryError,
+          'Failed to load dashboard data'
+        )}
         type="error"
         showIcon
         action={

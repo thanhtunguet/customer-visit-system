@@ -73,127 +73,130 @@ export function App() {
     >
       <AntApp>
         <AuthProvider>
-        <TenantProvider>
-          <Router>
-            <div className="min-h-screen bg-gray-50">
-              <Suspense
-                fallback={
-                  <div className="min-h-[50vh] flex items-center justify-center">
-                    <Spin size="large" />
-                  </div>
-                }
-              >
-                <Routes>
-                  {/* Public Routes */}
-                  <Route
-                    path="/login"
-                    element={
-                      <PublicRoute>
-                        <LoginForm />
-                      </PublicRoute>
-                    }
-                  />
-
-                  {/* Protected Routes */}
-                  <Route
-                    path="/"
-                    element={
-                      <ProtectedRoute>
-                        <AppLayout />
-                      </ProtectedRoute>
-                    }
-                  >
-                    <Route index element={<Navigate to="/dashboard" replace />} />
-                    <Route path="dashboard" element={<Dashboard />} />
+          <TenantProvider>
+            <Router>
+              <div className="min-h-screen bg-gray-50">
+                <Suspense
+                  fallback={
+                    <div className="min-h-[50vh] flex items-center justify-center">
+                      <Spin size="large" />
+                    </div>
+                  }
+                >
+                  <Routes>
+                    {/* Public Routes */}
                     <Route
-                      path="sites"
+                      path="/login"
                       element={
-                        <SiteManagementRoute>
-                          <Sites />
-                        </SiteManagementRoute>
+                        <PublicRoute>
+                          <LoginForm />
+                        </PublicRoute>
                       }
                     />
 
-                    {/* Implemented pages */}
+                    {/* Protected Routes */}
                     <Route
-                      path="cameras"
+                      path="/"
                       element={
-                        <TenantAdminRoute>
-                          <Cameras />
-                        </TenantAdminRoute>
+                        <ProtectedRoute>
+                          <AppLayout />
+                        </ProtectedRoute>
                       }
-                    />
-                    <Route
-                      path="workers"
-                      element={
-                        <TenantAdminRoute>
-                          <Workers />
-                        </TenantAdminRoute>
-                      }
-                    />
-                    <Route
-                      path="staff"
-                      element={
-                        <TenantAdminRoute>
-                          <StaffPage />
-                        </TenantAdminRoute>
-                      }
-                    />
-                    <Route
-                      path="customers"
-                      element={
-                        <TenantAdminRoute>
-                          <Customers />
-                        </TenantAdminRoute>
-                      }
-                    />
-                    <Route path="visits" element={<VisitsPage />} />
+                    >
+                      <Route
+                        index
+                        element={<Navigate to="/dashboard" replace />}
+                      />
+                      <Route path="dashboard" element={<Dashboard />} />
+                      <Route
+                        path="sites"
+                        element={
+                          <SiteManagementRoute>
+                            <Sites />
+                          </SiteManagementRoute>
+                        }
+                      />
 
-                    {/* Placeholder routes for other pages */}
-                    <Route
-                      path="reports"
-                      element={
-                        <TenantAdminRoute>
-                          <Reports />
-                        </TenantAdminRoute>
-                      }
-                    />
-                    <Route
-                      path="tenants"
-                      element={
-                        <TenantManagementRoute>
-                          <TenantsPage />
-                        </TenantManagementRoute>
-                      }
-                    />
-                    <Route
-                      path="users"
-                      element={
-                        <SystemAdminRoute>
-                          <Users />
-                        </SystemAdminRoute>
-                      }
-                    />
-                    <Route
-                      path="api-keys"
-                      element={
-                        <TenantAdminRoute>
-                          <ApiKeys />
-                        </TenantAdminRoute>
-                      }
-                    />
-                  </Route>
+                      {/* Implemented pages */}
+                      <Route
+                        path="cameras"
+                        element={
+                          <TenantAdminRoute>
+                            <Cameras />
+                          </TenantAdminRoute>
+                        }
+                      />
+                      <Route
+                        path="workers"
+                        element={
+                          <TenantAdminRoute>
+                            <Workers />
+                          </TenantAdminRoute>
+                        }
+                      />
+                      <Route
+                        path="staff"
+                        element={
+                          <TenantAdminRoute>
+                            <StaffPage />
+                          </TenantAdminRoute>
+                        }
+                      />
+                      <Route
+                        path="customers"
+                        element={
+                          <TenantAdminRoute>
+                            <Customers />
+                          </TenantAdminRoute>
+                        }
+                      />
+                      <Route path="visits" element={<VisitsPage />} />
 
-                  {/* Catch all route */}
-                  <Route
-                    path="*"
-                    element={<Navigate to="/dashboard" replace />}
-                  />
-                </Routes>
-              </Suspense>
-            </div>
-          </Router>
-        </TenantProvider>
+                      {/* Placeholder routes for other pages */}
+                      <Route
+                        path="reports"
+                        element={
+                          <TenantAdminRoute>
+                            <Reports />
+                          </TenantAdminRoute>
+                        }
+                      />
+                      <Route
+                        path="tenants"
+                        element={
+                          <TenantManagementRoute>
+                            <TenantsPage />
+                          </TenantManagementRoute>
+                        }
+                      />
+                      <Route
+                        path="users"
+                        element={
+                          <SystemAdminRoute>
+                            <Users />
+                          </SystemAdminRoute>
+                        }
+                      />
+                      <Route
+                        path="api-keys"
+                        element={
+                          <TenantAdminRoute>
+                            <ApiKeys />
+                          </TenantAdminRoute>
+                        }
+                      />
+                    </Route>
+
+                    {/* Catch all route */}
+                    <Route
+                      path="*"
+                      element={<Navigate to="/dashboard" replace />}
+                    />
+                  </Routes>
+                </Suspense>
+              </div>
+            </Router>
+          </TenantProvider>
         </AuthProvider>
       </AntApp>
     </ConfigProvider>

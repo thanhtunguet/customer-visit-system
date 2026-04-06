@@ -113,7 +113,9 @@ export const FaceCleanupModal: React.FC<FaceCleanupModalProps> = ({
       onCleanupComplete();
       onClose();
     } catch (error: unknown) {
-      message.error(getApiErrorDetail(error, 'Failed to cleanup face detections'));
+      message.error(
+        getApiErrorDetail(error, 'Failed to cleanup face detections')
+      );
     } finally {
       setCleaning(false);
     }

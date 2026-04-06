@@ -51,7 +51,11 @@ export const mockModal: ModalApi = {
 vi.mock('antd', async () => {
   const actual = await vi.importActual<typeof import('antd')>('antd');
   const App = actual.App as typeof actual.App & {
-    useApp: () => { message: MessageApi; notification: NotificationApi; modal: ModalApi };
+    useApp: () => {
+      message: MessageApi;
+      notification: NotificationApi;
+      modal: ModalApi;
+    };
   };
 
   const AppWithUseApp = Object.assign(App, {

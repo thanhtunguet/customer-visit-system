@@ -6,7 +6,8 @@ export const queryKeys = {
   sites: ['sites'] as const,
   staff: ['staff'] as const,
   staffById: (staffId: number | string) => ['staff', staffId] as const,
-  staffWithFaces: (staffId: number | string) => ['staff', staffId, 'faces'] as const,
+  staffWithFaces: (staffId: number | string) =>
+    ['staff', staffId, 'faces'] as const,
   customers: ['customers'] as const,
   customerById: (customerId: number) => ['customers', customerId] as const,
   customerGalleryStats: (customerId: number) =>
@@ -15,9 +16,12 @@ export const queryKeys = {
   cameras: (siteId: number | null) => ['cameras', siteId] as const,
   cameraById: (siteId: number | null, cameraId: number) =>
     ['cameras', siteId, cameraId] as const,
-  workers: (statusFilter?: string) => ['workers', statusFilter ?? 'all'] as const,
-  visits: (selectedSites: string[], dateRange: [string | null, string | null]) =>
-    ['visits', selectedSites, dateRange] as const,
+  workers: (statusFilter?: string) =>
+    ['workers', statusFilter ?? 'all'] as const,
+  visits: (
+    selectedSites: string[],
+    dateRange: [string | null, string | null]
+  ) => ['visits', selectedSites, dateRange] as const,
   apiKeys: ['apiKeys'] as const,
   dashboard: ['dashboard'] as const,
   reports: (

@@ -41,7 +41,9 @@ export const TenantsPage: React.FC = () => {
         : apiClient.createTenant(values),
     onSuccess: async () => {
       message.success(
-        editingTenant ? 'Tenant updated successfully' : 'Tenant created successfully'
+        editingTenant
+          ? 'Tenant updated successfully'
+          : 'Tenant created successfully'
       );
       setIsModalVisible(false);
       setEditingTenant(null);
@@ -73,7 +75,6 @@ export const TenantsPage: React.FC = () => {
       isActive: boolean;
     }) => apiClient.toggleTenantStatus(tenantId, isActive),
   });
-
 
   const showModal = (tenant?: Tenant) => {
     setEditingTenant(tenant || null);

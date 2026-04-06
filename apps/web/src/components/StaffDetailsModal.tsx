@@ -206,9 +206,7 @@ export const StaffDetailsModal: React.FC<StaffDetailsModalProps> = ({
       {error && (
         <Alert
           message="Error Loading Staff Details"
-          description={
-            getApiErrorDetail(error, 'Failed to load staff details')
-          }
+          description={getApiErrorDetail(error, 'Failed to load staff details')}
           type="error"
           showIcon
           action={

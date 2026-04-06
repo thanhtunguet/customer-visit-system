@@ -1036,10 +1036,15 @@ export const VisitsPage: React.FC = () => {
                             message.success('Visit removed');
                             setIsModalVisible(false);
                             await queryClient.invalidateQueries({
-                              queryKey: queryKeys.visits(selectedSites, dateRange),
+                              queryKey: queryKeys.visits(
+                                selectedSites,
+                                dateRange
+                              ),
                             });
                           } catch (e: unknown) {
-                            message.error(getApiErrorDetail(e, 'Failed to remove'));
+                            message.error(
+                              getApiErrorDetail(e, 'Failed to remove')
+                            );
                           }
                         }}
                       >

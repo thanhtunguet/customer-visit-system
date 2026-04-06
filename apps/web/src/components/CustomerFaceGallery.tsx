@@ -420,10 +420,7 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
             </Popconfirm>
           )}
           {selectedImages.size > 0 && (
-            <Button
-              size="small"
-              onClick={() => setReassignModalVisible(true)}
-            >
+            <Button size="small" onClick={() => setReassignModalVisible(true)}>
               Reassign Selected…
             </Button>
           )}

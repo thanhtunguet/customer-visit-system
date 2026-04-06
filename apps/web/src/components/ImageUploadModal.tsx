@@ -153,8 +153,7 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
       // Create error results for all files
       const errorResults: ProcessingResult[] = files.map((file) => ({
         success: false,
-        error:
-          getApiErrorDetail(error, 'Failed to process image'),
+        error: getApiErrorDetail(error, 'Failed to process image'),
         imageName: file.name,
       }));
 

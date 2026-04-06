@@ -222,7 +222,9 @@ export const Customers: React.FC = () => {
           setSelectedRowKeys([]);
           await refreshCustomers();
         } catch (err) {
-          setError(getApiErrorDetail(err, 'Failed to delete selected customers'));
+          setError(
+            getApiErrorDetail(err, 'Failed to delete selected customers')
+          );
         } finally {
           setBulkDeleteLoading(false);
         }

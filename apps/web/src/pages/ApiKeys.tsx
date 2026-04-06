@@ -72,7 +72,10 @@ const ApiKeys: React.FC = () => {
         if (getApiErrorStatus(error) === 400) {
           message.error('Please switch to a tenant view to manage API keys');
         } else {
-          message.error('Failed to load API keys: ' + getApiErrorDetail(error, 'Unknown error'));
+          message.error(
+            'Failed to load API keys: ' +
+              getApiErrorDetail(error, 'Unknown error')
+          );
         }
         throw error;
       }
@@ -96,8 +99,13 @@ const ApiKeys: React.FC = () => {
   });
 
   const updateApiKeyMutation = useMutation({
-    mutationFn: ({ keyId, payload }: { keyId: string; payload: ApiKeyUpdate }) =>
-      apiClient.updateApiKey(keyId, payload),
+    mutationFn: ({
+      keyId,
+      payload,
+    }: {
+      keyId: string;
+      payload: ApiKeyUpdate;
+    }) => apiClient.updateApiKey(keyId, payload),
     onSuccess: async () => {
       setEditModalVisible(false);
       setSelectedApiKey(null);
@@ -147,7 +155,9 @@ const ApiKeys: React.FC = () => {
         payload,
       });
     } catch (error) {
-      message.error('Failed to update API key: ' + getApiErrorDetail(error, 'Unknown error'));
+      message.error(
+        'Failed to update API key: ' + getApiErrorDetail(error, 'Unknown error')
+      );
     }
   };
 
@@ -155,7 +165,9 @@ const ApiKeys: React.FC = () => {
     try {
       await deleteApiKeyMutation.mutateAsync(keyId);
     } catch (error) {
-      message.error('Failed to delete API key: ' + getApiErrorDetail(error, 'Unknown error'));
+      message.error(
+        'Failed to delete API key: ' + getApiErrorDetail(error, 'Unknown error')
+      );
     }
   };
 

@@ -390,7 +390,9 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
 
       // Show final results
       if (successCount > 0 && errorCount === 0) {
-        message.success(`All ${successCount} face images uploaded successfully`);
+        message.success(
+          `All ${successCount} face images uploaded successfully`
+        );
       } else if (successCount > 0) {
         message.warning(
           `${successCount} images uploaded successfully, ${errorCount} failed${
@@ -576,7 +578,9 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
       );
       onImagesChange();
     } catch (error) {
-      message.error(getApiErrorDetail(error, 'Failed to recalculate embedding'));
+      message.error(
+        getApiErrorDetail(error, 'Failed to recalculate embedding')
+      );
     } finally {
       setRecalculatingId(null);
     }

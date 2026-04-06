@@ -241,7 +241,11 @@ export const Cameras: React.FC = () => {
   const saveCameraMutation = useMutation({
     mutationFn: async (values: CameraCreate) =>
       editingCamera
-        ? apiClient.updateCamera(selectedSite as number, editingCamera.camera_id, values)
+        ? apiClient.updateCamera(
+            selectedSite as number,
+            editingCamera.camera_id,
+            values
+          )
         : apiClient.createCamera(selectedSite as number, values),
     onSuccess: async () => {
       setModalVisible(false);
@@ -309,7 +313,9 @@ export const Cameras: React.FC = () => {
       setStreamStatuses((prev) => ({ ...prev, [camera.camera_id]: false }));
       message.success(`Stopped stream for ${camera.name}`);
     } catch (err) {
-      message.error(`Failed to stop stream: ${getApiErrorDetail(err, 'Unknown error')}`);
+      message.error(
+        `Failed to stop stream: ${getApiErrorDetail(err, 'Unknown error')}`
+      );
     }
   };
 

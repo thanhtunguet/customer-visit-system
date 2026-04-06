@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { Users } from '../../pages/Users';
 import { apiClient } from '../../services/api';
@@ -62,6 +63,23 @@ const mockTenants = [
   },
 ];
 
+const createTestQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
+const renderUsers = () => {
+  const queryClient = createTestQueryClient();
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <Users />
+    </QueryClientProvider>
+  );
+};
+
 describe('Users Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -70,7 +88,7 @@ describe('Users Component', () => {
   });
 
   it('renders users list correctly', async () => {
-    render(<Users />);
+    renderUsers();
 
     // Wait for data to load
     await waitFor(() => {
@@ -85,7 +103,7 @@ describe('Users Component', () => {
   });
 
   it('displays user information correctly', async () => {
-    render(<Users />);
+    renderUsers();
 
     await waitFor(() => {
       // Check system admin user
@@ -103,7 +121,7 @@ describe('Users Component', () => {
   });
 
   it('shows create user modal when Create User button is clicked', async () => {
-    render(<Users />);
+    renderUsers();
 
     await waitFor(() => {
       expect(screen.getByText('Create User')).toBeInTheDocument();
@@ -145,7 +163,7 @@ describe('Users Component', () => {
 
     (apiClient.getUsers as any).mockResolvedValue(usersWithInactive);
 
-    render(<Users />);
+    renderUsers();
 
     await waitFor(() => {
       // Check active users show "Active" status
@@ -158,7 +176,7 @@ describe('Users Component', () => {
   });
 
   it('shows tenant names correctly', async () => {
-    render(<Users />);
+    renderUsers();
 
     await waitFor(() => {
       // System admin should show "N/A" for tenant
@@ -175,7 +193,7 @@ describe('Users Component', () => {
       () => new Promise((resolve) => setTimeout(() => resolve(mockUsers), 1000))
     );
 
-    render(<Users />);
+    renderUsers();
 
     // Should show loading spinner
     expect(document.querySelector('.ant-spin')).toBeInTheDocument();
@@ -187,7 +205,7 @@ describe('Users Component', () => {
       .mockImplementation(() => {});
     (apiClient.getUsers as any).mockRejectedValue(new Error('API Error'));
 
-    render(<Users />);
+    renderUsers();
 
     // Wait for error handling
     await waitFor(() => {
@@ -198,7 +216,7 @@ describe('Users Component', () => {
   });
 
   it('filters roles correctly in create user form', async () => {
-    render(<Users />);
+    renderUsers();
 
     // Open create modal
     await waitFor(() => {
@@ -216,7 +234,7 @@ describe('Users Component', () => {
   });
 
   it('shows last login correctly', async () => {
-    render(<Users />);
+    renderUsers();
 
     await waitFor(() => {
       // User with last login should show formatted date
@@ -258,7 +276,7 @@ describe('Users Component - User Actions', () => {
       .mockResolvedValueOnce(mockUsers)
       .mockResolvedValueOnce([...mockUsers, newUser]);
 
-    render(<Users />);
+    renderUsers();
 
     // Open create modal
     await waitFor(() => {
@@ -310,7 +328,7 @@ describe('Users Component - User Actions', () => {
     const updatedUser = { ...mockUsers[1], is_active: false };
     (apiClient.toggleUserStatus as any).mockResolvedValue(updatedUser);
 
-    render(<Users />);
+    renderUsers();
 
     const toggleButtons = Array.from(
       document.querySelectorAll('button')

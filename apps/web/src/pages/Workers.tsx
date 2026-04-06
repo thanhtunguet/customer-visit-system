@@ -891,7 +891,8 @@ const Workers: React.FC = () => {
                           <span className="text-xs text-gray-500">
                             Updated:{' '}
                             {new Date(
-                              selectedWorker.capabilities.streaming_status_updated
+                              selectedWorker.capabilities
+                                .streaming_status_updated
                             ).toLocaleString()}
                           </span>
                         )}
