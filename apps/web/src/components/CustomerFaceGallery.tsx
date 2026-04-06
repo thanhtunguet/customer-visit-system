@@ -19,6 +19,7 @@ import {
   InfoCircleOutlined,
 } from '@ant-design/icons';
 import { apiClient } from '../services/api';
+import { getApiErrorDetail } from './types';
 import dayjs from 'dayjs';
 
 // const { Text } = Typography;
@@ -26,15 +27,6 @@ import dayjs from 'dayjs';
 // SVG placeholder for missing images
 const IMAGE_PLACEHOLDER =
   'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZGRkIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkltYWdlIG5vdCBhdmFpbGFibGU8L3RleHQ+PC9zdmc+';
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-  };
-  message?: string;
-}
 
 interface CustomerFaceImage {
   image_id: number;
@@ -88,10 +80,7 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
         loadImageUrl(image.image_id, image.image_path);
       });
     } catch (err: unknown) {
-      setError(
-        (err as ApiError)?.response?.data?.detail ||
-          'Failed to load face images'
-      );
+      setError(getApiErrorDetail(err, 'Failed to load face images'));
     } finally {
       setLoading(false);
     }
@@ -207,9 +196,7 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
         onImagesChange();
       }
     } catch (err: unknown) {
-      message.error(
-        (err as ApiError)?.response?.data?.detail || 'Failed to delete images'
-      );
+      message.error(getApiErrorDetail(err, 'Failed to delete images'));
     } finally {
       setDeleting(false);
     }
@@ -466,10 +453,7 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
                       await loadImages();
                       onImagesChange?.();
                     } catch (e: unknown) {
-                      message.error(
-                        (e as ApiError)?.response?.data?.detail ||
-                          'Failed to reassign images'
-                      );
+                      message.error(getApiErrorDetail(e, 'Failed to reassign images'));
                     }
                   },
                 });

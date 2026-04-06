@@ -28,6 +28,7 @@ import {
 } from '@ant-design/icons';
 import { StaffFaceImage } from '../types/api';
 import { apiClient } from '../services/api';
+import { getApiErrorDetail, toApiError } from './types';
 
 interface StaffFaceGalleryProps {
   staffId: number | string;
@@ -219,10 +220,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
       message.success('Face image uploaded successfully');
       onImagesChange();
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to upload image'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to upload image'));
     } finally {
       setUploading(false);
     }
@@ -367,11 +365,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
                 successCount++;
                 uploaded = true;
               } catch (error) {
-                const axiosError = error as {
-                  code?: string;
-                  message?: string;
-                  response?: { status?: number; data?: { detail?: string } };
-                };
+                const axiosError = toApiError(error);
                 const isTimeoutError =
                   axiosError.code === 'ECONNABORTED' ||
                   axiosError.message?.includes('timeout');
@@ -424,10 +418,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
 
       onImagesChange();
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to upload images'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to upload images'));
     } finally {
       setUploading(false);
       setUploadProgress(null);
@@ -568,10 +559,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
       onImagesChange();
       closeCameraModal();
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to capture photo'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to capture photo'));
     } finally {
       setCapturingPhoto(false);
     }
@@ -584,10 +572,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
       message.success('Face image deleted successfully');
       onImagesChange();
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to delete image'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to delete image'));
     }
   };
 
@@ -601,10 +586,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
       );
       onImagesChange();
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to recalculate embedding'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to recalculate embedding'));
     } finally {
       setRecalculatingId(null);
     }
@@ -635,12 +617,8 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
             `Recalculated ${image.image_id.slice(0, 8)}... (${successCount}/${faceImages.length})`
           );
         } catch (error) {
-          const axiosError = error as {
-            response?: { data?: { detail?: string } };
-          };
           failureCount++;
-          const errorMsg =
-            axiosError.response?.data?.detail || 'Failed to recalculate';
+          const errorMsg = getApiErrorDetail(error, 'Failed to recalculate');
           errors.push(`${image.image_id.slice(0, 8)}: ${errorMsg}`);
         }
 

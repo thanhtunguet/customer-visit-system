@@ -2,15 +2,7 @@ import React, { useState } from 'react';
 import { Modal, Form, Input, Button, App } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-  };
-  message?: string;
-}
+import { getApiErrorDetail } from './types';
 
 interface FieldChangeEvent {
   current_password?: string;
@@ -48,9 +40,10 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       form.resetFields();
       onClose();
     } catch (error: unknown) {
-      const errorMessage =
-        (error as ApiError)?.response?.data?.detail ||
-        'Failed to change password';
+      const errorMessage = getApiErrorDetail(
+        error,
+        'Failed to change password'
+      );
 
       // Handle specific validation errors
       if (errorMessage.includes('Current password is incorrect')) {

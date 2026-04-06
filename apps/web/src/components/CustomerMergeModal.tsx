@@ -14,19 +14,11 @@ import { MergeOutlined, UserOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
 import { Customer } from '../types/api';
 import { AuthenticatedAvatar } from './AuthenticatedAvatar';
+import { getApiErrorDetail } from './types';
 import dayjs from 'dayjs';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-  };
-  message?: string;
-}
 
 interface CustomerMergeModalProps {
   visible: boolean;
@@ -107,10 +99,7 @@ export const CustomerMergeModal: React.FC<CustomerMergeModalProps> = ({
       onMergeComplete();
       onClose();
     } catch (error: unknown) {
-      message.error(
-        (error as ApiError)?.response?.data?.detail ||
-          'Failed to merge customers'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to merge customers'));
       console.error('Error merging customers:', error);
     } finally {
       setMerging(false);

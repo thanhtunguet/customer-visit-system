@@ -30,6 +30,7 @@ import { EditAction, DeleteAction } from '../components/TableActionButtons';
 import { CameraForm } from '../components/CameraForm';
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
+import { getApiErrorDetail } from './types';
 import { Camera, Site, CameraType, CameraCreate } from '../types/api';
 import dayjs from 'dayjs';
 
@@ -246,8 +247,7 @@ export const Cameras: React.FC = () => {
       await refreshCameras();
     },
     onError: (err) => {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to save camera');
+      setError(getApiErrorDetail(err, 'Failed to save camera'));
     },
   });
 
@@ -255,8 +255,7 @@ export const Cameras: React.FC = () => {
     try {
       await saveCameraMutation.mutateAsync(values);
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to save camera');
+      setError(getApiErrorDetail(err, 'Failed to save camera'));
     }
   };
 
@@ -276,8 +275,7 @@ export const Cameras: React.FC = () => {
       await apiClient.deleteCamera(selectedSite, camera.camera_id);
       await refreshCameras();
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to delete camera');
+      setError(getApiErrorDetail(err, 'Failed to delete camera'));
     }
   };
 
@@ -309,13 +307,7 @@ export const Cameras: React.FC = () => {
       setStreamStatuses((prev) => ({ ...prev, [camera.camera_id]: false }));
       message.success(`Stopped stream for ${camera.name}`);
     } catch (err) {
-      const axiosError = err as {
-        response?: { data?: { detail?: string } };
-        message?: string;
-      };
-      message.error(
-        `Failed to stop stream: ${axiosError.response?.data?.detail || axiosError.message}`
-      );
+      message.error(`Failed to stop stream: ${getApiErrorDetail(err, 'Unknown error')}`);
     }
   };
 
@@ -325,12 +317,8 @@ export const Cameras: React.FC = () => {
       setProcessingStatuses((prev) => ({ ...prev, [camera.camera_id]: true }));
       message.success(`Started face recognition processing for ${camera.name}`);
     } catch (err) {
-      const axiosError = err as {
-        response?: { data?: { detail?: string } };
-        message?: string;
-      };
       message.error(
-        `Failed to start processing: ${axiosError.response?.data?.detail || axiosError.message}`
+        `Failed to start processing: ${getApiErrorDetail(err, 'Unknown error')}`
       );
     }
   };
@@ -341,12 +329,8 @@ export const Cameras: React.FC = () => {
       setProcessingStatuses((prev) => ({ ...prev, [camera.camera_id]: false }));
       message.success(`Stopped face recognition processing for ${camera.name}`);
     } catch (err) {
-      const axiosError = err as {
-        response?: { data?: { detail?: string } };
-        message?: string;
-      };
       message.error(
-        `Failed to stop processing: ${axiosError.response?.data?.detail || axiosError.message}`
+        `Failed to stop processing: ${getApiErrorDetail(err, 'Unknown error')}`
       );
     }
   };

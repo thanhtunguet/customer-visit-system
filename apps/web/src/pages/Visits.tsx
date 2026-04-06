@@ -28,19 +28,11 @@ import {
   DeleteOutlined,
 } from '@ant-design/icons';
 import type { RangePickerProps } from 'antd/es/date-picker';
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-  };
-  message?: string;
-}
 import type { Visit, Site } from '../types/api';
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
 import { CustomerFaceGallery } from '../components/CustomerFaceGallery';
+import { getApiErrorDetail } from './types';
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -560,8 +552,7 @@ export const VisitsPage: React.FC = () => {
       setSelectedVisitIds(new Set([res.primary_visit_id]));
       await loadInitialData();
     } catch (e: unknown) {
-      const error = e as ApiError;
-      message.error(error?.response?.data?.detail || 'Failed to merge visits');
+      message.error(getApiErrorDetail(e, 'Failed to merge visits'));
     } finally {
       setMerging(false);
     }
@@ -1029,10 +1020,7 @@ export const VisitsPage: React.FC = () => {
                               queryKey: queryKeys.visits(selectedSites, dateRange),
                             });
                           } catch (e: unknown) {
-                            const error = e as ApiError;
-                            message.error(
-                              error.response?.data?.detail || 'Failed to remove'
-                            );
+                            message.error(getApiErrorDetail(e, 'Failed to remove'));
                           }
                         }}
                       >
@@ -1071,10 +1059,7 @@ export const VisitsPage: React.FC = () => {
               queryKey: queryKeys.visits(selectedSites, dateRange),
             });
           } catch (e: unknown) {
-            const error = e as ApiError;
-            message.error(
-              error.response?.data?.detail || 'Failed to reassign visit'
-            );
+            message.error(getApiErrorDetail(e, 'Failed to reassign visit'));
           } finally {
             setReassigning(false);
           }

@@ -25,6 +25,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
+import { getApiErrorDetail } from './types';
 import { EditAction, DeleteAction } from '../components/TableActionButtons';
 import { CustomerDetailsModal } from '../components/CustomerDetailsModal';
 import { BulkCustomerMergeModal } from '../components/BulkCustomerMergeModal';
@@ -86,10 +87,7 @@ export const Customers: React.FC = () => {
       try {
         return await apiClient.getCustomers({ limit: 1000 });
       } catch (err) {
-        const axiosError = err as { response?: { data?: { detail?: string } } };
-        setError(
-          axiosError.response?.data?.detail || 'Failed to load customers'
-        );
+        setError(getApiErrorDetail(err, 'Failed to load customers'));
         throw err;
       }
     },
@@ -112,8 +110,7 @@ export const Customers: React.FC = () => {
       await refreshCustomers();
     },
     onError: (err) => {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to save customer');
+      setError(getApiErrorDetail(err, 'Failed to save customer'));
     },
   });
 
@@ -121,8 +118,7 @@ export const Customers: React.FC = () => {
     try {
       await saveCustomerMutation.mutateAsync(values);
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to save customer');
+      setError(getApiErrorDetail(err, 'Failed to save customer'));
     }
   };
 
@@ -142,10 +138,7 @@ export const Customers: React.FC = () => {
       await apiClient.deleteCustomer(customer.customer_id);
       await refreshCustomers();
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        axiosError.response?.data?.detail || 'Failed to delete customer'
-      );
+      setError(getApiErrorDetail(err, 'Failed to delete customer'));
     }
   };
 
@@ -186,12 +179,7 @@ export const Customers: React.FC = () => {
           setSimilarVisible(false);
           await refreshCustomers();
         } catch (err) {
-          const axiosError = err as {
-            response?: { data?: { detail?: string } };
-          };
-          setError(
-            axiosError.response?.data?.detail || 'Failed to merge customers'
-          );
+          setError(getApiErrorDetail(err, 'Failed to merge customers'));
         }
       },
     });
@@ -234,13 +222,7 @@ export const Customers: React.FC = () => {
           setSelectedRowKeys([]);
           await refreshCustomers();
         } catch (err) {
-          const axiosError = err as {
-            response?: { data?: { detail?: string } };
-          };
-          setError(
-            axiosError.response?.data?.detail ||
-              'Failed to delete selected customers'
-          );
+          setError(getApiErrorDetail(err, 'Failed to delete selected customers'));
         } finally {
           setBulkDeleteLoading(false);
         }
@@ -289,10 +271,7 @@ export const Customers: React.FC = () => {
         await refreshCustomers();
       }, 5000);
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        axiosError.response?.data?.detail || 'Failed to start bulk merge'
-      );
+      setError(getApiErrorDetail(err, 'Failed to start bulk merge'));
     } finally {
       setBulkMergeLoading(false);
     }
@@ -327,10 +306,11 @@ export const Customers: React.FC = () => {
       }
     } catch (err) {
       console.error('Backfill failed:', err);
-      const axiosError = err as { response?: { data?: { detail?: string } } };
       setError(
-        axiosError.response?.data?.detail ||
+        getApiErrorDetail(
+          err,
           `Failed to backfill avatar for customer ${customer.name || customer.customer_id}`
+        )
       );
     } finally {
       setBackfillLoading((prev) => {

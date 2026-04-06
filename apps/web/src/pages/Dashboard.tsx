@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, Row, Col, Statistic, Typography, Space, Alert } from 'antd';
 import {
   UserOutlined,
@@ -16,6 +17,8 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
+import { getApiErrorDetail } from './types';
 import { Visit } from '../types/api';
 import dayjs from 'dayjs';
 
@@ -36,156 +39,126 @@ const COLORS = {
 // Note: Seed data functions removed - using real API data only
 
 export const Dashboard: React.FC = () => {
-  const [stats, setStats] = useState({
-    totalVisits: 0,
-    todayVisits: 0,
-    totalCustomers: 0,
-    totalStaff: 0,
-    activeSites: 0,
-  });
-  const [recentVisits, setRecentVisits] = useState<Visit[]>([]);
-  const [visitorTrends, setVisitorTrends] = useState<
-    {
-      date: string;
-      fullDate: string;
-      totalVisits: number;
-      customerVisits: number;
-      staffVisits: number;
-      uniqueVisitors: number;
-      repeatVisitors: number;
-    }[]
-  >([]);
-  // const [loadingTrends, setLoadingTrends] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [systemStatus, setSystemStatus] = useState({
-    api: 'online' as 'online' | 'offline' | 'error',
-    processing: 'processing' as 'online' | 'processing' | 'offline' | 'error',
-    database: 'online' as 'online' | 'offline' | 'error',
-  });
-
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
-
-  const loadDashboardData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      // Load basic stats and system health
-      const [
-        customers,
-        staff,
-        visitsResponse,
-        sites,
-        visitorReport,
-        healthCheck,
-        workers,
-      ] = await Promise.all([
-        apiClient.getCustomers({ limit: 1000 }),
-        apiClient.getStaff(),
-        apiClient.getVisits({ limit: 10 }),
-        apiClient.getSites(),
-        apiClient.getVisitorReport({
-          granularity: 'day',
-          start_date: dayjs().subtract(7, 'days').toISOString(),
-          end_date: dayjs().toISOString(),
-        }),
-        // Health check for system status
-        apiClient
-          .getHealth()
-          .catch(() => ({
+  const dashboardQuery = useQuery({
+    queryKey: queryKeys.dashboard,
+    queryFn: async () => {
+      const [customers, staff, visitsResponse, sites, visitorReport, healthCheck, workers] =
+        await Promise.all([
+          apiClient.getCustomers({ limit: 1000 }),
+          apiClient.getStaff(),
+          apiClient.getVisits({ limit: 10 }),
+          apiClient.getSites(),
+          apiClient.getVisitorReport({
+            granularity: 'day',
+            start_date: dayjs().subtract(7, 'days').toISOString(),
+            end_date: dayjs().toISOString(),
+          }),
+          apiClient.getHealth().catch(() => ({
             status: 'error',
             env: 'unknown',
             timestamp: new Date().toISOString(),
           })),
-        // Worker status for processing indicator
-        apiClient
-          .getWorkers()
-          .catch(() => ({
+          apiClient.getWorkers().catch(() => ({
             workers: [],
             total_count: 0,
             online_count: 0,
             offline_count: 0,
             error_count: 0,
           })),
-      ]);
+        ]);
+      return {
+        customers,
+        staff,
+        visits: visitsResponse.visits,
+        sites,
+        visitorReport,
+        healthCheck,
+        workers,
+      };
+    },
+  });
 
-      // Extract visits array from response
-      const visits = visitsResponse.visits;
+  const loading = dashboardQuery.isLoading || dashboardQuery.isFetching;
+  const queryError = dashboardQuery.error;
 
-      // Calculate today's visits
-      const today = dayjs().startOf('day');
-      const todayVisits = visits.filter((visit) =>
-        dayjs(visit.timestamp).isAfter(today)
-      ).length;
-
-      // Calculate totals from visitor report data
-      const totalVisitsFromReport = visitorReport.reduce(
-        (sum, item) => sum + item.total_visits,
-        0
-      );
-      const todayVisitsFromReport =
-        visitorReport.length > 0
-          ? visitorReport[visitorReport.length - 1].total_visits
-          : todayVisits;
-
-      setStats({
-        totalCustomers: customers.length,
-        totalStaff: staff.length,
-        totalVisits:
-          totalVisitsFromReport > 0 ? totalVisitsFromReport : visits.length,
-        todayVisits:
-          todayVisitsFromReport > 0 ? todayVisitsFromReport : todayVisits,
-        activeSites: sites.length,
-      });
-
-      // Transform visitor report data for Dashboard trends chart
-      const transformedTrends = visitorReport.slice(-7).map((item) => ({
-        date: dayjs(item.period).format('MM/DD'),
-        fullDate: dayjs(item.period).format('YYYY-MM-DD'),
-        totalVisits: item.total_visits,
-        customerVisits: Math.round(item.total_visits * 0.8), // Approximate customer visits (80%)
-        staffVisits: Math.round(item.total_visits * 0.2), // Approximate staff visits (20%)
-        uniqueVisitors:
-          item.unique_visitors || Math.round(item.total_visits * 0.7),
-        repeatVisitors: Math.max(
-          0,
-          item.total_visits -
-            (item.unique_visitors || Math.round(item.total_visits * 0.7))
-        ),
-      }));
-
-      // Always use real API data for visitor trends
-      setVisitorTrends(transformedTrends);
-
-      // Basic chart data calculation skipped (not rendered currently)
-      setRecentVisits(visits);
-
-      // Update system status based on health check and worker status
-      setSystemStatus({
-        api: healthCheck.status === 'ok' ? 'online' : 'error',
-        processing: workers.online_count > 0 ? 'processing' : 'offline',
-        database: healthCheck.status === 'ok' ? 'online' : 'error', // API health implies DB health
-      });
-    } catch (err) {
-      const error = err as Error;
-      setError(error.message || 'Failed to load dashboard data');
-    } finally {
-      setLoading(false);
+  const stats = useMemo(() => {
+    const data = dashboardQuery.data;
+    if (!data) {
+      return {
+        totalVisits: 0,
+        todayVisits: 0,
+        totalCustomers: 0,
+        totalStaff: 0,
+        activeSites: 0,
+      };
     }
-  };
+    const today = dayjs().startOf('day');
+    const todayVisits = data.visits.filter((visit) =>
+      dayjs(visit.timestamp).isAfter(today)
+    ).length;
+    const totalVisitsFromReport = data.visitorReport.reduce(
+      (sum, item) => sum + item.total_visits,
+      0
+    );
+    const todayVisitsFromReport =
+      data.visitorReport.length > 0
+        ? data.visitorReport[data.visitorReport.length - 1].total_visits
+        : todayVisits;
+    return {
+      totalCustomers: data.customers.length,
+      totalStaff: data.staff.length,
+      totalVisits: totalVisitsFromReport > 0 ? totalVisitsFromReport : data.visits.length,
+      todayVisits: todayVisitsFromReport > 0 ? todayVisitsFromReport : todayVisits,
+      activeSites: data.sites.length,
+    };
+  }, [dashboardQuery.data]);
 
-  if (error) {
+  const visitorTrends = useMemo(() => {
+    const visitorReport = dashboardQuery.data?.visitorReport ?? [];
+    return visitorReport.slice(-7).map((item) => ({
+      date: dayjs(item.period).format('MM/DD'),
+      fullDate: dayjs(item.period).format('YYYY-MM-DD'),
+      totalVisits: item.total_visits,
+      customerVisits: Math.round(item.total_visits * 0.8),
+      staffVisits: Math.round(item.total_visits * 0.2),
+      uniqueVisitors: item.unique_visitors || Math.round(item.total_visits * 0.7),
+      repeatVisitors: Math.max(
+        0,
+        item.total_visits - (item.unique_visitors || Math.round(item.total_visits * 0.7))
+      ),
+    }));
+  }, [dashboardQuery.data]);
+
+  const recentVisits: Visit[] = dashboardQuery.data?.visits ?? [];
+
+  const systemStatus = useMemo(() => {
+    const healthCheck = dashboardQuery.data?.healthCheck;
+    const workers = dashboardQuery.data?.workers;
+    return {
+      api: healthCheck?.status === 'ok' ? 'online' : 'error',
+      processing: workers && workers.online_count > 0 ? 'processing' : 'offline',
+      database: healthCheck?.status === 'ok' ? 'online' : 'error',
+    } as {
+      api: 'online' | 'offline' | 'error';
+      processing: 'online' | 'processing' | 'offline' | 'error';
+      database: 'online' | 'offline' | 'error';
+    };
+  }, [dashboardQuery.data]);
+
+  if (queryError) {
     return (
       <Alert
         message="Dashboard Error"
-        description={error}
+        description={getApiErrorDetail(queryError, 'Failed to load dashboard data')}
         type="error"
         showIcon
         action={
-          <button onClick={loadDashboardData} className="text-blue-600">
+          <button
+            onClick={() => {
+              void dashboardQuery.refetch();
+            }}
+            className="text-blue-600"
+          >
             Retry
           </button>
         }

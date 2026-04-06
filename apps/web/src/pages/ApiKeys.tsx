@@ -30,6 +30,7 @@ import dayjs, { Dayjs } from 'dayjs';
 
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
+import { getApiErrorDetail, getApiErrorStatus } from './types';
 import {
   ApiKey,
   ApiKeyCreate,
@@ -68,17 +69,10 @@ const ApiKeys: React.FC = () => {
       try {
         return await apiClient.getApiKeys();
       } catch (error) {
-        const axiosError = error as {
-          response?: { data?: { detail?: string }; status?: number };
-          message?: string;
-        };
-        if (axiosError.response?.status === 400) {
+        if (getApiErrorStatus(error) === 400) {
           message.error('Please switch to a tenant view to manage API keys');
         } else {
-          message.error(
-            'Failed to load API keys: ' +
-              (axiosError.response?.data?.detail || axiosError.message)
-          );
+          message.error('Failed to load API keys: ' + getApiErrorDetail(error, 'Unknown error'));
         }
         throw error;
       }
@@ -135,14 +129,7 @@ const ApiKeys: React.FC = () => {
       await createApiKeyMutation.mutateAsync(payload);
     } catch (error) {
       console.error('API key creation error:', error);
-      const axiosError = error as {
-        response?: { data?: { detail?: string } };
-        message?: string;
-      };
-      const errorMessage =
-        axiosError.response?.data?.detail ||
-        axiosError.message ||
-        'Unknown error';
+      const errorMessage = getApiErrorDetail(error, 'Unknown error');
       message.error('Failed to create API key: ' + errorMessage);
     }
   };
@@ -162,8 +149,7 @@ const ApiKeys: React.FC = () => {
         payload,
       });
     } catch (error) {
-      const err = error as Error;
-      message.error('Failed to update API key: ' + err.message);
+      message.error('Failed to update API key: ' + getApiErrorDetail(error, 'Unknown error'));
     }
   };
 
@@ -171,8 +157,7 @@ const ApiKeys: React.FC = () => {
     try {
       await deleteApiKeyMutation.mutateAsync(keyId);
     } catch (error) {
-      const err = error as Error;
-      message.error('Failed to delete API key: ' + err.message);
+      message.error('Failed to delete API key: ' + getApiErrorDetail(error, 'Unknown error'));
     }
   };
 

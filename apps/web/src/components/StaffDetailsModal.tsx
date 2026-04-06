@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Modal,
   Tabs,
@@ -18,6 +19,8 @@ import {
 } from '@ant-design/icons';
 import { StaffWithFaces } from '../types/api';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
+import { getApiErrorDetail } from './types';
 import { StaffFaceGallery } from './StaffFaceGallery';
 import { FaceRecognitionTest } from './FaceRecognitionTest';
 import dayjs from 'dayjs';
@@ -37,39 +40,23 @@ export const StaffDetailsModal: React.FC<StaffDetailsModalProps> = ({
   onClose,
   onEdit,
 }) => {
-  const [loading, setLoading] = useState(false);
-  const [staffData, setStaffData] = useState<StaffWithFaces | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('details');
 
-  const loadStaffData = useCallback(async () => {
-    if (!staffId) return;
-
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await apiClient.getStaffWithFaces(staffId);
-      setStaffData(data);
-    } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        axiosError.response?.data?.detail || 'Failed to load staff details'
-      );
-      setStaffData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [staffId]);
-
-  useEffect(() => {
-    if (visible && staffId) {
-      loadStaffData();
-    }
-  }, [visible, staffId, loadStaffData]);
+  const {
+    data: staffData,
+    isLoading: loading,
+    error,
+    refetch: refetchStaffData,
+  } = useQuery({
+    queryKey: queryKeys.staffWithFaces(staffId ?? 'none'),
+    queryFn: async () => {
+      const data = await apiClient.getStaffWithFaces(staffId as number);
+      return data as StaffWithFaces;
+    },
+    enabled: visible && staffId !== null,
+  });
 
   const handleClose = () => {
-    setStaffData(null);
-    setError(null);
     setActiveTab('details');
     onClose();
   };
@@ -176,7 +163,9 @@ export const StaffDetailsModal: React.FC<StaffDetailsModalProps> = ({
           staffId={staffData.staff_id}
           staffName={staffData.name}
           faceImages={staffData.face_images}
-          onImagesChange={loadStaffData}
+          onImagesChange={async () => {
+            await refetchStaffData();
+          }}
         />
       ),
     },
@@ -217,11 +206,18 @@ export const StaffDetailsModal: React.FC<StaffDetailsModalProps> = ({
       {error && (
         <Alert
           message="Error Loading Staff Details"
-          description={error}
+          description={
+            getApiErrorDetail(error, 'Failed to load staff details')
+          }
           type="error"
           showIcon
           action={
-            <Button size="small" onClick={loadStaffData}>
+            <Button
+              size="small"
+              onClick={() => {
+                void refetchStaffData();
+              }}
+            >
               Retry
             </Button>
           }

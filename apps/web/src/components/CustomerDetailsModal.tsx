@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Modal,
   Tabs,
@@ -19,19 +20,12 @@ import {
 } from '@ant-design/icons';
 import { Customer } from '../types/api';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
+import { getApiErrorDetail } from './types';
 import { CustomerFaceGallery } from './CustomerFaceGallery';
 import dayjs from 'dayjs';
 
 const { Title, Text } = Typography;
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-  };
-  message?: string;
-}
 
 interface CustomerDetailsModalProps {
   visible: boolean;
@@ -58,58 +52,38 @@ export const CustomerDetailsModal: React.FC<CustomerDetailsModalProps> = ({
   onClose,
   onEdit,
 }) => {
-  const [loading, setLoading] = useState(false);
-  const [customerData, setCustomerData] = useState<Customer | null>(null);
-  const [galleryStats, setGalleryStats] = useState<CustomerGalleryStats | null>(
-    null
-  );
-  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('details');
 
-  const loadCustomerData = useCallback(async () => {
-    if (!customerId) return;
+  const {
+    data: customerData,
+    isLoading: customerLoading,
+    error: customerError,
+    refetch: refetchCustomerData,
+  } = useQuery({
+    queryKey: queryKeys.customerById(customerId ?? -1),
+    queryFn: async () => await apiClient.getCustomer(customerId as number),
+    enabled: visible && customerId !== null,
+  });
 
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await apiClient.getCustomer(customerId);
-      setCustomerData(data);
-    } catch (err: unknown) {
-      setError(
-        (err as ApiError)?.response?.data?.detail ||
-          'Failed to load customer details'
-      );
-      setCustomerData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [customerId]);
-
-  const loadGalleryStats = useCallback(async () => {
-    if (!customerId) return;
-
-    try {
-      const stats = await apiClient.get<CustomerGalleryStats>(
+  const {
+    data: galleryStats,
+    isLoading: galleryStatsLoading,
+    refetch: refetchGalleryStats,
+  } = useQuery({
+    queryKey: queryKeys.customerGalleryStats(customerId ?? -1),
+    queryFn: async () =>
+      await apiClient.get<CustomerGalleryStats>(
         `/customers/${customerId}/face-gallery-stats`
-      );
-      setGalleryStats(stats);
-    } catch (err: unknown) {
-      console.warn('Failed to load gallery stats:', err);
-      // Don't show error for stats, it's optional
-    }
-  }, [customerId]);
+      ),
+    enabled: visible && customerId !== null,
+  });
 
-  useEffect(() => {
-    if (visible && customerId) {
-      loadCustomerData();
-      loadGalleryStats();
-    }
-  }, [visible, customerId, loadCustomerData, loadGalleryStats]);
+  const loading = customerLoading || galleryStatsLoading;
+  const error = customerError
+    ? getApiErrorDetail(customerError, 'Failed to load customer details')
+    : null;
 
   const handleClose = () => {
-    setCustomerData(null);
-    setGalleryStats(null);
-    setError(null);
     setActiveTab('details');
     onClose();
   };
@@ -122,7 +96,7 @@ export const CustomerDetailsModal: React.FC<CustomerDetailsModalProps> = ({
 
   const handleGalleryChange = () => {
     // Reload gallery stats when images change
-    loadGalleryStats();
+    void refetchGalleryStats();
   };
 
   const renderGenderTag = (gender?: string) => {
@@ -323,7 +297,12 @@ export const CustomerDetailsModal: React.FC<CustomerDetailsModalProps> = ({
           type="error"
           showIcon
           action={
-            <Button size="small" onClick={loadCustomerData}>
+            <Button
+              size="small"
+              onClick={() => {
+                void refetchCustomerData();
+              }}
+            >
               Retry
             </Button>
           }

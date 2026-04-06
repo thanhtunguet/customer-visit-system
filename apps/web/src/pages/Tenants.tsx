@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -22,6 +23,7 @@ import { ColumnsType } from 'antd/es/table';
 import { Tenant, TenantCreate } from '../types/api';
 import { apiClient } from '../services/api';
 import { useTenants } from '../contexts/useTenants';
+import { getApiErrorDetail } from './types';
 
 const { Title } = Typography;
 
@@ -31,6 +33,46 @@ export const TenantsPage: React.FC = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [form] = Form.useForm();
+
+  const saveTenantMutation = useMutation({
+    mutationFn: async (values: TenantCreate) =>
+      editingTenant
+        ? apiClient.updateTenant(editingTenant.tenant_id, values)
+        : apiClient.createTenant(values),
+    onSuccess: async () => {
+      message.success(
+        editingTenant ? 'Tenant updated successfully' : 'Tenant created successfully'
+      );
+      setIsModalVisible(false);
+      setEditingTenant(null);
+      form.resetFields();
+      await refreshTenants();
+    },
+    onError: (error) => {
+      message.error(getApiErrorDetail(error, 'Failed to save tenant'));
+    },
+  });
+
+  const deleteTenantMutation = useMutation({
+    mutationFn: async (tenantId: string) => apiClient.deleteTenant(tenantId),
+    onSuccess: async () => {
+      message.success('Tenant deleted successfully');
+      await refreshTenants();
+    },
+    onError: (error) => {
+      message.error(getApiErrorDetail(error, 'Failed to delete tenant'));
+    },
+  });
+
+  const toggleTenantStatusMutation = useMutation({
+    mutationFn: async ({
+      tenantId,
+      isActive,
+    }: {
+      tenantId: string;
+      isActive: boolean;
+    }) => apiClient.toggleTenantStatus(tenantId, isActive),
+  });
 
 
   const showModal = (tenant?: Tenant) => {
@@ -55,38 +97,11 @@ export const TenantsPage: React.FC = () => {
   };
 
   const handleSubmit = async (values: TenantCreate) => {
-    try {
-      if (editingTenant) {
-        await apiClient.updateTenant(editingTenant.tenant_id, values);
-        message.success('Tenant updated successfully');
-      } else {
-        await apiClient.createTenant(values);
-        message.success('Tenant created successfully');
-      }
-
-      setIsModalVisible(false);
-      setEditingTenant(null);
-      form.resetFields();
-      refreshTenants();
-    } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to save tenant'
-      );
-    }
+    await saveTenantMutation.mutateAsync(values);
   };
 
   const handleDelete = async (tenantId: string) => {
-    try {
-      await apiClient.deleteTenant(tenantId);
-      message.success('Tenant deleted successfully');
-      refreshTenants();
-    } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to delete tenant'
-      );
-    }
+    await deleteTenantMutation.mutateAsync(tenantId);
   };
 
   const handleToggleStatus = async (
@@ -107,16 +122,14 @@ export const TenantsPage: React.FC = () => {
       },
       onOk: async () => {
         try {
-          await apiClient.toggleTenantStatus(tenantId, newStatus);
+          await toggleTenantStatusMutation.mutateAsync({
+            tenantId,
+            isActive: newStatus,
+          });
           message.success(`Tenant ${action}d successfully`);
-          refreshTenants();
+          await refreshTenants();
         } catch (error) {
-          const axiosError = error as {
-            response?: { data?: { detail?: string } };
-          };
-          message.error(
-            axiosError.response?.data?.detail || `Failed to ${action} tenant`
-          );
+          message.error(getApiErrorDetail(error, `Failed to ${action} tenant`));
         }
       },
     });

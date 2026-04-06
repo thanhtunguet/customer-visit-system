@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Form, Input, Radio } from 'antd';
 import type { FormInstance, RadioChangeEvent } from 'antd';
 import { CameraType, WebcamInfo } from '../types/api';
 import { WebcamDeviceSelector } from './WebcamDeviceSelector';
 import { apiClient } from '../services/api';
+import { queryKeys } from '../query/keys';
 
 interface CameraFormProps {
   form: FormInstance;
@@ -11,27 +13,29 @@ interface CameraFormProps {
 }
 
 export const CameraForm: React.FC<CameraFormProps> = ({
-  form: _form,
+  form,
   selectedSite,
 }) => {
-  const [webcams, setWebcams] = useState<WebcamInfo[]>([]);
-  const [webcamsLoading, setWebcamsLoading] = useState(false);
-  const [webcamSource, setWebcamSource] = useState<'workers' | 'none'>('none');
   const [manualInputMode, setManualInputMode] = useState(false);
+  const cameraType = Form.useWatch('camera_type', form);
 
-  const loadWebcams = async (): Promise<void> => {
-    if (!selectedSite) return;
+  const {
+    data: webcamsData,
+    isLoading: webcamsLoading,
+    refetch: refetchWebcams,
+  } = useQuery({
+    queryKey: queryKeys.webcams(selectedSite),
+    queryFn: async () => {
+      const response = await apiClient.getWebcams(selectedSite as number);
+      return response;
+    },
+    enabled: selectedSite !== null && cameraType === CameraType.WEBCAM,
+  });
 
-    try {
-      setWebcamsLoading(true);
-      const response = await apiClient.getWebcams(selectedSite);
-      setWebcams(response.devices);
-      setWebcamSource(response.source);
-      setManualInputMode(response.manual_input_required);
-    } finally {
-      setWebcamsLoading(false);
-    }
-  };
+  const effectiveWebcams: WebcamInfo[] = webcamsData?.devices || [];
+  const effectiveWebcamSource = webcamsData?.source || 'none';
+  const effectiveManualMode =
+    webcamsData?.manual_input_required ?? manualInputMode;
 
   return (
     <>
@@ -51,7 +55,7 @@ export const CameraForm: React.FC<CameraFormProps> = ({
         <Radio.Group
           onChange={async (e: RadioChangeEvent) => {
             if (e.target.value === CameraType.WEBCAM) {
-              await loadWebcams();
+              await refetchWebcams();
             }
           }}
         >
@@ -90,14 +94,14 @@ export const CameraForm: React.FC<CameraFormProps> = ({
                 ]}
               >
                 <WebcamDeviceSelector
-                  webcams={webcams}
+                  webcams={effectiveWebcams}
                   webcamsLoading={webcamsLoading}
-                  webcamSource={webcamSource}
-                  manualInputMode={manualInputMode}
+                  webcamSource={effectiveWebcamSource}
+                  manualInputMode={effectiveManualMode}
                   onManualInputModeChange={setManualInputMode}
                   onDropdownVisibleChange={async (open: boolean) => {
-                    if (open && webcams.length === 0) {
-                      await loadWebcams();
+                    if (open && effectiveWebcams.length === 0) {
+                      await refetchWebcams();
                     }
                   }}
                 />

@@ -21,17 +21,9 @@ import {
 } from '@ant-design/icons';
 import { FaceRecognitionTestResult, FaceRecognitionMatch } from '../types/api';
 import { apiClient } from '../services/api';
+import { getApiErrorDetail } from './types';
 
 const { Title, Text } = Typography;
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-  };
-  message?: string;
-}
 
 interface FaceRecognitionTestProps {
   staffId: number;
@@ -80,9 +72,7 @@ export const FaceRecognitionTest: React.FC<FaceRecognitionTestProps> = ({
       const result = await apiClient.testFaceRecognition(staffId, testImage);
       setTestResult(result);
     } catch (error: unknown) {
-      setError(
-        (error as ApiError)?.response?.data?.detail || 'Recognition test failed'
-      );
+      setError(getApiErrorDetail(error, 'Recognition test failed'));
       setTestResult(null);
     } finally {
       setTesting(false);

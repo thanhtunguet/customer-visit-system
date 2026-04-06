@@ -21,6 +21,7 @@ import {
   UserAddOutlined,
 } from '@ant-design/icons';
 import { apiClient } from '../services/api';
+import { getApiErrorDetail } from './types';
 
 const { Dragger } = Upload;
 const { Text, Title } = Typography;
@@ -28,15 +29,6 @@ const { Text, Title } = Typography;
 interface Site {
   site_id: number;
   name: string;
-}
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-  };
-  message?: string;
 }
 
 interface ProcessingResult {
@@ -164,10 +156,7 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
       const errorResults: ProcessingResult[] = files.map((file) => ({
         success: false,
         error:
-          error instanceof Error
-            ? error.message
-            : (error as ApiError)?.response?.data?.detail ||
-              'Failed to process image',
+          getApiErrorDetail(error, 'Failed to process image'),
         imageName: file.name,
       }));
 

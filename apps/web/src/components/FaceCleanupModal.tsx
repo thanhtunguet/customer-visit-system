@@ -15,17 +15,9 @@ import {
 import { DeleteOutlined, ClearOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
 import { Customer } from '../types/api';
+import { getApiErrorDetail } from './types';
 
 const { Title, Text } = Typography;
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-  };
-  message?: string;
-}
 
 interface FaceCleanupModalProps {
   visible: boolean;
@@ -121,10 +113,7 @@ export const FaceCleanupModal: React.FC<FaceCleanupModalProps> = ({
       onCleanupComplete();
       onClose();
     } catch (error: unknown) {
-      message.error(
-        (error as ApiError)?.response?.data?.detail ||
-          'Failed to cleanup face detections'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to cleanup face detections'));
       console.error('Error cleaning up faces:', error);
     } finally {
       setCleaning(false);

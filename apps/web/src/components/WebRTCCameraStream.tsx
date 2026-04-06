@@ -22,16 +22,7 @@ import {
   WifiOutlined,
 } from '@ant-design/icons';
 import { apiClient } from '../services/api';
-
-interface ApiError {
-  response?: {
-    data?: {
-      detail?: string;
-    };
-    status?: number;
-  };
-  message?: string;
-}
+import { getApiErrorDetail, toApiError } from './types';
 
 interface WebRTCCameraStreamProps {
   siteId: number | string;
@@ -384,8 +375,8 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
 
       message.success('WebRTC stream stopped');
     } catch (err: unknown) {
-      const error = err as ApiError;
-      setError(error.message || 'Failed to stop stream');
+      const error = toApiError(err);
+      setError(getApiErrorDetail(error, 'Failed to stop stream'));
       message.error('Failed to stop stream');
     } finally {
       setLoading(false);
@@ -623,7 +614,7 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
         throw new Error('Failed to create WebRTC session');
       }
     } catch (err: unknown) {
-      const error = err as ApiError;
+      const error = toApiError(err);
       console.error('❌ WebRTC session failed:', err);
       console.error('❌ Error details:', {
         message: error.message,
@@ -631,9 +622,7 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
         status: error.response?.status,
       });
       setError(
-        error.response?.data?.detail ||
-          error.message ||
-          'Failed to start WebRTC stream'
+        getApiErrorDetail(error, 'Failed to start WebRTC stream')
       );
       updateConnectionState('error');
       message.error('Failed to start WebRTC stream');

@@ -15,6 +15,7 @@ import {
 import { PlusOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
+import { getApiErrorDetail } from './types';
 import { Staff, Site, StaffCreate } from '../types/api';
 import { StaffDetailsModal } from '../components/StaffDetailsModal';
 import {
@@ -61,10 +62,7 @@ export const StaffPage: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
     },
     onError: (err) => {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        axiosError.response?.data?.detail || 'Failed to save staff member'
-      );
+      setError(getApiErrorDetail(err, 'Failed to save staff member'));
     },
   });
 
@@ -75,10 +73,7 @@ export const StaffPage: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
     },
     onError: (err) => {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        axiosError.response?.data?.detail || 'Failed to delete staff member'
-      );
+      setError(getApiErrorDetail(err, 'Failed to delete staff member'));
     },
   });
 
@@ -86,10 +81,7 @@ export const StaffPage: React.FC = () => {
     try {
       await saveStaffMutation.mutateAsync(values);
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        axiosError.response?.data?.detail || 'Failed to save staff member'
-      );
+      setError(getApiErrorDetail(err, 'Failed to save staff member'));
     }
   };
 
@@ -119,10 +111,7 @@ export const StaffPage: React.FC = () => {
     try {
       await deleteStaffMutation.mutateAsync(staffMember.staff_id);
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        axiosError.response?.data?.detail || 'Failed to delete staff member'
-      );
+      setError(getApiErrorDetail(err, 'Failed to delete staff member'));
     }
   };
 

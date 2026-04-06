@@ -14,6 +14,7 @@ import {
 import { PlusOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
+import { getApiErrorDetail } from './types';
 import { EditAction, DeleteAction } from '../components/TableActionButtons';
 import { Site, SiteCreate } from '../types/api';
 import dayjs from 'dayjs';
@@ -49,8 +50,7 @@ export const Sites: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.sites });
     },
     onError: (err) => {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to save site');
+      setError(getApiErrorDetail(err, 'Failed to save site'));
     },
   });
 
@@ -61,8 +61,7 @@ export const Sites: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.sites });
     },
     onError: (err) => {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to delete site');
+      setError(getApiErrorDetail(err, 'Failed to delete site'));
     },
   });
 
@@ -70,8 +69,7 @@ export const Sites: React.FC = () => {
     try {
       await saveSiteMutation.mutateAsync(values);
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to save site');
+      setError(getApiErrorDetail(err, 'Failed to save site'));
     }
   };
 
@@ -88,8 +86,7 @@ export const Sites: React.FC = () => {
     try {
       await deleteSiteMutation.mutateAsync(site.site_id);
     } catch (err) {
-      const axiosError = err as { response?: { data?: { detail?: string } } };
-      setError(axiosError.response?.data?.detail || 'Failed to delete site');
+      setError(getApiErrorDetail(err, 'Failed to delete site'));
     }
   };
 

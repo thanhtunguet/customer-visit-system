@@ -4,23 +4,9 @@ import { UserOutlined, LockOutlined, ShopOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../services/api';
 import { LoginRequest, UserRole } from '../types/api';
+import { toApiError } from './types';
 
 const { Title, Text } = Typography;
-
-interface ApiError {
-  response?: {
-    status?: number;
-    data?: {
-      detail?:
-        | string
-        | Array<{
-            loc: string[];
-            msg: string;
-          }>;
-    };
-  };
-  message?: string;
-}
 
 export const LoginForm: React.FC = () => {
   const [form] = Form.useForm();
@@ -45,14 +31,14 @@ export const LoginForm: React.FC = () => {
       await apiClient.login(loginData);
       navigate('/dashboard');
     } catch (err: unknown) {
-      const apiError = err as ApiError;
+      const apiError = toApiError(err);
       console.log('Login error:', err);
       console.log('Error response:', apiError.response);
       console.log('Error status:', apiError.response?.status);
       console.log('Error data:', apiError.response?.data);
 
-      const errorData = (err as ApiError)?.response?.data;
-      const status = (err as ApiError)?.response?.status;
+      const errorData = apiError.response?.data;
+      const status = apiError.response?.status;
 
       // Handle different error scenarios
       if (status === 401) {

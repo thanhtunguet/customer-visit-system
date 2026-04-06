@@ -37,6 +37,7 @@ import {
 } from '../types/api';
 import { useTenants } from '../contexts/useTenants';
 import { queryKeys } from '../query/keys';
+import { getApiErrorDetail } from './types';
 
 const { Option } = Select;
 const { Title } = Typography;
@@ -133,10 +134,7 @@ export const Users: React.FC = () => {
     try {
       await createUserMutation.mutateAsync(values);
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to create user'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to create user'));
     }
   };
 
@@ -149,10 +147,7 @@ export const Users: React.FC = () => {
         values,
       });
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to update user'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to update user'));
     }
   };
 
@@ -165,10 +160,7 @@ export const Users: React.FC = () => {
         values,
       });
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to change password'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to change password'));
     }
   };
 
@@ -176,10 +168,7 @@ export const Users: React.FC = () => {
     try {
       await toggleUserStatusMutation.mutateAsync(user.user_id);
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to toggle user status'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to toggle user status'));
     }
   };
 
@@ -187,10 +176,7 @@ export const Users: React.FC = () => {
     try {
       await deleteUserMutation.mutateAsync(user.user_id);
     } catch (error) {
-      const axiosError = error as { response?: { data?: { detail?: string } } };
-      message.error(
-        axiosError.response?.data?.detail || 'Failed to delete user'
-      );
+      message.error(getApiErrorDetail(error, 'Failed to delete user'));
     }
   };
 
