@@ -163,15 +163,12 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
 
     // Handle incoming media stream
     pc.ontrack = (event) => {
-      console.log('Received remote track:', event);
-
       if (event.streams && event.streams[0]) {
         const stream = event.streams[0];
         streamRef.current = stream;
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          console.log('Video element source set to remote stream');
           try {
             videoRef.current.play();
           } catch (_) {
@@ -187,15 +184,13 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
         event.candidate &&
         signalingWsRef.current?.readyState === WebSocket.OPEN
       ) {
-        console.log('Sending ICE candidate to signaling server');
-
-        const message = {
+        const payload = {
           type: 'signaling',
           data: {
             type: 'ice-candidate',
             session_id: sessionRef.current?.session_id,
             from_id: currentClientId,
-            to_id: workerIdRef.current || `worker-${session?.camera_id}`,
+            to_id: workerIdRef.current || `worker-${cameraId}`,
             ice_candidate: {
               candidate: event.candidate.candidate,
               sdpMid: event.candidate.sdpMid,
@@ -204,15 +199,12 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
           },
         };
 
-        console.log('🔄 Sending ICE candidate message:', message);
-        signalingWsRef.current.send(JSON.stringify(message));
+        signalingWsRef.current.send(JSON.stringify(payload));
       }
     };
 
     // Handle connection state changes
     pc.onconnectionstatechange = () => {
-      console.log('WebRTC connection state:', pc.connectionState);
-
       switch (pc.connectionState) {
         case 'connected':
           updateConnectionState('connected');
@@ -236,13 +228,8 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       }
     };
 
-    // Handle ICE connection state
-    pc.oniceconnectionstatechange = () => {
-      console.log('ICE connection state:', pc.iceConnectionState);
-    };
-
     return pc;
-  }, [currentClientId, updateConnectionState, workerIdRef, session]);
+  }, [currentClientId, updateConnectionState, cameraId]);
 
   // Setup signaling WebSocket connection
   const setupSignalingConnection =
@@ -258,26 +245,16 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
           wsUrl.searchParams.set('token', token);
         }
 
-        console.log('🌐 WebSocket URL components:', {
-          apiClientBaseURL: apiClient.baseURL,
-          wsBaseURL: baseUrl,
-          protocol: wsUrl.protocol,
-          host: wsUrl.host,
-          pathname: wsUrl.pathname,
-          fullURL: wsUrl.toString(),
-        });
         setSignalingState('connecting');
         const ws = new WebSocket(wsUrl.toString());
 
         const openPromise = new Promise<WebSocket>((resolve, reject) => {
           ws.onopen = () => {
-            console.log('Connected to WebRTC signaling server');
             setSignalingState('open');
             signalingWsRef.current = ws;
             resolve(ws);
           };
-          ws.onerror = (error) => {
-            console.error('❌ WebSocket error:', error);
+          ws.onerror = () => {
             setSignalingState('error');
             setError('Failed to connect to signaling server');
             reject(new Error('WebSocket connection error'));
@@ -286,35 +263,31 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
 
         ws.onmessage = async (event) => {
           try {
-            const message = JSON.parse(event.data);
-            console.log('Received signaling message:', message);
-
-            await handleSignalingMessageRef.current?.(message);
-          } catch (err) {
-            console.error('Error processing signaling message:', err);
+            const payload = JSON.parse(event.data);
+            await handleSignalingMessageRef.current?.(payload);
+          } catch {
+            // Ignore malformed signaling payloads.
           }
         };
 
-        ws.onclose = (event) => {
-          console.log('🔌 WebSocket closed:', {
-            code: event.code,
-            reason: event.reason,
-            wasClean: event.wasClean,
-            url: ws.url,
-          });
+        ws.onclose = () => {
           setSignalingState('closed');
           signalingWsRef.current = null;
 
           // Auto-reconnect if not manually stopped
           if (!manuallyStopped && isStreaming) {
-            setTimeout(setupSignalingConnection, 2000);
+            if (retryTimeoutRef.current) {
+              clearTimeout(retryTimeoutRef.current);
+            }
+            retryTimeoutRef.current = setTimeout(() => {
+              void setupSignalingConnection();
+            }, 2000);
           }
         };
         // Wait for open or error
         await openPromise;
         return ws;
-      } catch (err) {
-        console.error('Failed to setup signaling connection:', err);
+      } catch {
         setSignalingState('error');
         setError('Failed to setup signaling connection');
         return null;
@@ -354,9 +327,7 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       if (sessionRef.current) {
         try {
           await apiClient.stopWebRTCSession(sessionRef.current.session_id);
-        } catch (err) {
-          console.warn('Failed to stop session on server:', err);
-        }
+        } catch {}
       }
 
       setSession(null);
@@ -369,9 +340,7 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       // Attempt to stop camera stream on backend to release camera
       try {
         await apiClient.stopCameraStream(siteId, cameraId);
-      } catch (e) {
-        console.warn('Failed to stop camera stream via API');
-      }
+      } catch {}
 
       message.success('WebRTC stream stopped');
     } catch (err: unknown) {
@@ -399,9 +368,8 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       candidate?: string;
       sdpMid?: string;
       sdpMLineIndex?: number;
-    }) => {
+      }) => {
       if (!peerConnectionRef.current) {
-        console.warn('Received signaling message but no peer connection');
         return;
       }
 
@@ -409,11 +377,9 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
 
       switch (message.type) {
         case 'connected':
-          console.log('Signaling server confirmed connection');
           break;
 
         case 'offer':
-          console.log('Received direct WebRTC offer from worker');
           // Capture worker ID from the message
           if (message.from_id) {
             workerIdRef.current = message.from_id;
@@ -432,12 +398,6 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
 
             // Send answer back via signaling
             if (signalingWsRef.current?.readyState === WebSocket.OPEN) {
-              console.log('🔍 Session state when sending answer:', {
-                session: session,
-                sessionId: session?.session_id,
-                cameraId: session?.camera_id,
-              });
-
               const answerMessage = {
                 type: 'signaling',
                 data: {
@@ -447,23 +407,19 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
                   to_id:
                     message.from_id ||
                     workerIdRef.current ||
-                    `worker-${session?.camera_id}`,
+                    `worker-${cameraId}`,
                   sdp: answer.sdp,
                 },
               };
 
-              console.log('🔄 Sending answer message:', answerMessage);
               signalingWsRef.current.send(JSON.stringify(answerMessage));
-              console.log('Sent WebRTC answer to worker');
             }
-          } catch (err) {
-            console.error('Error handling direct WebRTC offer:', err);
+          } catch {
             setError('Failed to process WebRTC offer');
           }
           break;
 
         case 'ice-candidate':
-          console.log('Received direct ICE candidate from worker');
           try {
             const candidate = new RTCIceCandidate({
               candidate: message.candidate,
@@ -472,13 +428,10 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
             });
 
             await pc.addIceCandidate(candidate);
-          } catch (err) {
-            console.error('Error adding direct ICE candidate:', err);
-          }
+          } catch {}
           break;
 
         case 'stream-stop':
-          console.log('Worker stopped the stream');
           await handleStopStream();
           break;
 
@@ -487,7 +440,6 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
 
           switch (signalingData.type) {
             case 'offer':
-              console.log('Received WebRTC offer from worker');
               try {
                 await pc.setRemoteDescription(
                   new RTCSessionDescription({
@@ -511,22 +463,19 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
                       to_id:
                         signalingData.from_id ||
                         workerIdRef.current ||
-                        `worker-${session?.camera_id}`,
+                        `worker-${cameraId}`,
                       sdp: answer.sdp,
                     },
                   };
 
                   signalingWsRef.current.send(JSON.stringify(answerMessage));
-                  console.log('Sent WebRTC answer to worker');
                 }
-              } catch (err) {
-                console.error('Error handling WebRTC offer:', err);
+              } catch {
                 setError('Failed to process WebRTC offer');
               }
               break;
 
             case 'ice-candidate':
-              console.log('Received ICE candidate from worker');
               try {
                 const candidate = new RTCIceCandidate({
                   candidate: signalingData.ice_candidate.candidate,
@@ -535,24 +484,18 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
                 });
 
                 await pc.addIceCandidate(candidate);
-              } catch (err) {
-                console.error('Error adding ICE candidate:', err);
-              }
+              } catch {}
               break;
 
             case 'stream-stop':
-              console.log('Worker stopped the stream');
               await handleStopStream();
               break;
           }
           break;
         }
-
-        default:
-          console.log('Unknown signaling message type:', message.type);
       }
     },
-    [currentClientId, workerIdRef, handleStopStream, session]
+    [currentClientId, handleStopStream, cameraId]
   );
 
   // Assign handleSignalingMessage to ref
@@ -563,14 +506,11 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
   // Start WebRTC streaming session
   const handleStartStream = useCallback(async () => {
     try {
+      setLoading(true);
       // Ensure worker has camera stream started (assign and start capture)
       try {
         await apiClient.startCameraStream(Number(siteId), cameraId);
-      } catch (e) {
-        console.warn(
-          'Failed to ensure camera stream started via API, proceeding with WebRTC'
-        );
-      }
+      } catch {}
       // Prepare peer connection and signaling before asking server to start
       peerConnectionRef.current = setupPeerConnection();
       const ws = await setupSignalingConnection();
@@ -578,20 +518,12 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
         throw new Error('Signaling not available');
       }
       // First, request WebRTC session from API (after WS is ready)
-      console.log('🚀 Starting WebRTC session:', {
-        client_id: currentClientId,
-        camera_id: cameraId,
-        site_id: siteId,
-        site_id_parsed: Number(siteId),
-      });
       const response = await apiClient.startWebRTCSession({
         session_id: `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         client_id: currentClientId,
         camera_id: cameraId,
         site_id: Number(siteId),
       });
-
-      console.log('✅ WebRTC session response:', response);
 
       if (response.session_id) {
         const newSession: WebRTCSession = {
@@ -607,7 +539,6 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
         setManuallyStopped(false);
         notifyStreamStateChange(true);
 
-        console.log('WebRTC session created:', newSession);
         // Signaling already ready; worker should send offer shortly
         message.success('WebRTC stream session started');
       } else {
@@ -615,12 +546,6 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       }
     } catch (err: unknown) {
       const error = toApiError(err);
-      console.error('❌ WebRTC session failed:', err);
-      console.error('❌ Error details:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-      });
       setError(
         getApiErrorDetail(error, 'Failed to start WebRTC stream')
       );
@@ -652,10 +577,6 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       10000
     );
 
-    console.log(
-      `Attempting reconnection ${retryCountRef.current}/${maxRetries} in ${delay}ms`
-    );
-
     retryTimeoutRef.current = setTimeout(async () => {
       try {
         if (!sessionRef.current) {
@@ -666,8 +587,7 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
         // Re-setup peer connection and signaling
         peerConnectionRef.current = setupPeerConnection();
         await setupSignalingConnection();
-      } catch (err) {
-        console.error('Reconnection failed:', err);
+      } catch {
         if (retryCountRef.current >= maxRetries) {
           setError('Failed to reconnect after maximum attempts');
           updateConnectionState('error');

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Modal,
   Typography,
@@ -64,16 +64,20 @@ const WorkerLogViewer: React.FC<WorkerLogViewerProps> = ({
   const { notification } = App.useApp();
 
   // Filter logs based on level and search
-  const filteredLogs = logs.filter((log) => {
-    const matchesLevel =
-      levelFilter === 'all' ||
-      log.level.toLowerCase() === levelFilter.toLowerCase();
-    const matchesSearch =
-      !searchFilter ||
-      log.message.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      log.logger.toLowerCase().includes(searchFilter.toLowerCase());
-    return matchesLevel && matchesSearch;
-  });
+  const filteredLogs = useMemo(
+    () =>
+      logs.filter((log) => {
+        const matchesLevel =
+          levelFilter === 'all' ||
+          log.level.toLowerCase() === levelFilter.toLowerCase();
+        const matchesSearch =
+          !searchFilter ||
+          log.message.toLowerCase().includes(searchFilter.toLowerCase()) ||
+          log.logger.toLowerCase().includes(searchFilter.toLowerCase());
+        return matchesLevel && matchesSearch;
+      }),
+    [logs, levelFilter, searchFilter]
+  );
 
   // Auto-scroll to bottom when new logs arrive
   const scrollToBottom = useCallback(() => {

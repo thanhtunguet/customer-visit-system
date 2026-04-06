@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Tag, Alert, Select, message } from 'antd';
+import { Modal, Button, Tag, Alert, Select, App } from 'antd';
 import { TeamOutlined, UserOutlined, SwapOutlined } from '@ant-design/icons';
 import { Customer } from '../types/api';
 import { AuthenticatedAvatar } from './AuthenticatedAvatar';
@@ -28,6 +28,7 @@ export const BulkCustomerMergeModal: React.FC<BulkCustomerMergeModalProps> = ({
   onClose,
   onMerge,
 }) => {
+  const { message } = App.useApp();
   const [mergeGroups, setMergeGroups] = useState<CustomerGroup[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -153,7 +154,7 @@ export const BulkCustomerMergeModal: React.FC<BulkCustomerMergeModalProps> = ({
       await onMerge(mergeOperations);
       onClose();
     } catch (error) {
-      console.error('Bulk merge failed:', error);
+      message.error('Bulk merge failed');
     } finally {
       setLoading(false);
     }

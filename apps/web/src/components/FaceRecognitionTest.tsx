@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Upload,
   Button,
@@ -52,8 +52,12 @@ export const FaceRecognitionTest: React.FC<FaceRecognitionTestProps> = ({
         reader.readAsDataURL(file);
       });
 
+      const nextImageUrl = URL.createObjectURL(file);
+      if (testImageUrl) {
+        URL.revokeObjectURL(testImageUrl);
+      }
       setTestImage(base64);
-      setTestImageUrl(URL.createObjectURL(file));
+      setTestImageUrl(nextImageUrl);
       setTestResult(null);
       setError(null);
     } catch (error) {
@@ -81,11 +85,22 @@ export const FaceRecognitionTest: React.FC<FaceRecognitionTestProps> = ({
 
   // Clear test
   const clearTest = () => {
+    if (testImageUrl) {
+      URL.revokeObjectURL(testImageUrl);
+    }
     setTestImage(null);
     setTestImageUrl(null);
     setTestResult(null);
     setError(null);
   };
+
+  useEffect(() => {
+    return () => {
+      if (testImageUrl) {
+        URL.revokeObjectURL(testImageUrl);
+      }
+    };
+  }, [testImageUrl]);
 
   const getSimilarityColor = (
     similarity: number

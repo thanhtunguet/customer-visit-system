@@ -75,6 +75,9 @@ const COLORS = {
 
 export const Reports: React.FC = () => {
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
+  const [availableSites, setAvailableSites] = useState<
+    Array<{ site_id: number; name: string }>
+  >([]);
   const [dateRange, setDateRange] = useState<[string | null, string | null]>([
     dayjs().subtract(30, 'days').format('YYYY-MM-DD'),
     dayjs().format('YYYY-MM-DD'),
@@ -169,8 +172,7 @@ export const Reports: React.FC = () => {
 
       // Add site filter if selected
       if (selectedSites.length > 0) {
-        // For now, we'll use the first selected site
-        // TODO: Backend should support multiple site filtering
+        // Backend currently supports single-site filter only.
         params.site_id = selectedSites[0];
       }
 
@@ -190,14 +192,9 @@ export const Reports: React.FC = () => {
               ? dayjs(dateRange[1]).toISOString()
               : undefined,
           })
-          .catch((error) => {
-            console.warn(
-              'Demographics API not available, using seed data:',
-              error
-            );
-            return null;
-          }),
+          .catch(() => null),
       ]);
+      setAvailableSites(sites);
 
       // Store raw report data (not used directly)
 
@@ -390,11 +387,7 @@ export const Reports: React.FC = () => {
                 staff: Math.round(currentTotal * 0.2), // Approximate
                 growth: growth,
               };
-            } catch (siteError) {
-              console.warn(
-                `Failed to load data for site ${site.name}:`,
-                siteError
-              );
+            } catch {
               return null;
             }
           });
@@ -404,15 +397,14 @@ export const Reports: React.FC = () => {
             (site): site is NonNullable<typeof site> => site !== null
           );
           setSiteData(filteredSiteData.sort((a, b) => b.visits - a.visits));
-        } catch (siteError) {
-          console.error('Failed to load site performance data:', siteError);
+        } catch {
+          setSiteData([]);
         }
       }
 
       // TanStack Query requires a defined value from queryFn.
       return { loaded: true as const };
     } catch (error) {
-      console.error('Failed to load reports data:', error);
       throw error;
     }
   }, [dateRange, selectedSites, granularity]);
@@ -426,18 +418,56 @@ export const Reports: React.FC = () => {
   const handleExport = (
     type: 'visitor-trends' | 'demographics' | 'site-comparison'
   ) => {
-    // Mock CSV export - in real implementation, this would call API
     const timestamp = dayjs().format('YYYY-MM-DD_HH-mm-ss');
-    console.log(`Exporting ${type} report as CSV...`, {
-      timestamp,
-      dateRange,
-      selectedSites,
-    });
+    const exportRows =
+      type === 'visitor-trends'
+        ? visitorTrends.map((row) => ({
+            date: row.fullDate,
+            total_visits: row.totalVisits,
+            customer_visits: row.customerVisits,
+            staff_visits: row.staffVisits,
+            unique_visitors: row.uniqueVisitors,
+            repeat_visitors: row.repeatVisitors,
+          }))
+        : type === 'demographics'
+          ? (demographics.ageGroups || []).map((row) => ({
+              age_group: row.group,
+              count: row.count,
+              percentage: row.percentage,
+            }))
+          : siteData.map((row) => ({
+              site: row.site,
+              visits: row.visits,
+              customers: row.customers,
+              staff: row.staff,
+              growth: row.growth,
+            }));
 
-    // Simulate download
+    if (exportRows.length === 0) {
+      return;
+    }
+
+    const headers = Object.keys(exportRows[0]);
+    const csv = [
+      headers.join(','),
+      ...exportRows.map((row) =>
+        headers
+          .map((header) => {
+            const value = row[header as keyof typeof row];
+            const text = String(value ?? '');
+            return `"${text.replace(/"/g, '""')}"`;
+          })
+          .join(',')
+      ),
+    ].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
+    link.href = url;
     link.download = `${type}-report-${timestamp}.csv`;
     link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleRefresh = async () => {
@@ -470,21 +500,11 @@ export const Reports: React.FC = () => {
               value={selectedSites}
               onChange={setSelectedSites}
             >
-              <Option key="main" value="main">
-                Main Branch
-              </Option>
-              <Option key="north" value="north">
-                North Branch
-              </Option>
-              <Option key="south" value="south">
-                South Branch
-              </Option>
-              <Option key="east" value="east">
-                East Branch
-              </Option>
-              <Option key="west" value="west">
-                West Branch
-              </Option>
+              {availableSites.map((site) => (
+                <Option key={site.site_id} value={site.site_id.toString()}>
+                  {site.name}
+                </Option>
+              ))}
             </Select>
 
             <RangePicker
@@ -560,7 +580,11 @@ export const Reports: React.FC = () => {
               prefix={<UserOutlined className="text-green-600" />}
               suffix={
                 <Text type="secondary" className="text-sm">
-                  ({Math.round((totalCustomers / totalVisits) * 100)}%)
+                  (
+                  {totalVisits > 0
+                    ? Math.round((totalCustomers / totalVisits) * 100)
+                    : 0}
+                  %)
                 </Text>
               }
             />
@@ -574,7 +598,11 @@ export const Reports: React.FC = () => {
               prefix={<TeamOutlined className="text-orange-600" />}
               suffix={
                 <Text type="secondary" className="text-sm">
-                  ({Math.round((totalStaff / totalVisits) * 100)}%)
+                  (
+                  {totalVisits > 0
+                    ? Math.round((totalStaff / totalVisits) * 100)
+                    : 0}
+                  %)
                 </Text>
               }
             />

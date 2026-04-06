@@ -8,7 +8,7 @@ import {
   Alert,
   Spin,
   Input,
-  message,
+  App,
 } from 'antd';
 import { MergeOutlined, UserOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
@@ -44,6 +44,7 @@ export const CustomerMergeModal: React.FC<CustomerMergeModalProps> = ({
   onClose,
   onMergeComplete,
 }) => {
+  const { message } = App.useApp();
   const [loading, setLoading] = useState(false);
   const [merging, setMerging] = useState(false);
   const [similarCustomers, setSimilarCustomers] = useState<SimilarCustomer[]>(
@@ -68,7 +69,6 @@ export const CustomerMergeModal: React.FC<CustomerMergeModalProps> = ({
       setSimilarCustomers(result.similar_customers);
     } catch (error: unknown) {
       message.error('Failed to find similar customers');
-      console.error('Error finding similar customers:', error);
     } finally {
       setLoading(false);
     }
@@ -100,7 +100,6 @@ export const CustomerMergeModal: React.FC<CustomerMergeModalProps> = ({
       onClose();
     } catch (error: unknown) {
       message.error(getApiErrorDetail(error, 'Failed to merge customers'));
-      console.error('Error merging customers:', error);
     } finally {
       setMerging(false);
     }

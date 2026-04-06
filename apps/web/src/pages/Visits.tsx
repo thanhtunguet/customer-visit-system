@@ -210,6 +210,9 @@ export const VisitsPage: React.FC = () => {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [failedImageVisitIds, setFailedImageVisitIds] = useState<Set<string>>(
+    new Set()
+  );
   const [sites, setSites] = useState<Site[]>([]);
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState<[string | null, string | null]>([
@@ -257,7 +260,6 @@ export const VisitsPage: React.FC = () => {
           nextCursor: visitsResponse.next_cursor,
         };
       } catch (error) {
-        console.error('Failed to load data:', error);
         return {
           sites: SEED_SITES,
           visits: SEED_VISITS,
@@ -272,6 +274,7 @@ export const VisitsPage: React.FC = () => {
     if (!initialDataQuery.data) return;
     setSites(initialDataQuery.data.sites);
     setVisits(initialDataQuery.data.visits);
+    setFailedImageVisitIds(new Set());
     setHasMore(initialDataQuery.data.hasMore);
     setNextCursor(initialDataQuery.data.nextCursor);
   }, [initialDataQuery.data]);
@@ -285,6 +288,7 @@ export const VisitsPage: React.FC = () => {
     if (result.data) {
       setSites(result.data.sites);
       setVisits(result.data.visits);
+      setFailedImageVisitIds(new Set());
       setHasMore(result.data.hasMore);
       setNextCursor(result.data.nextCursor);
     }
@@ -307,8 +311,8 @@ export const VisitsPage: React.FC = () => {
       setVisits((prev) => [...prev, ...response.visits]);
       setHasMore(response.has_more);
       setNextCursor(response.next_cursor);
-    } catch (error) {
-      console.error('Failed to load more visits:', error);
+    } catch {
+      // Keep infinite scroll non-blocking if one page request fails.
     } finally {
       setLoadingMore(false);
     }
@@ -506,7 +510,6 @@ export const VisitsPage: React.FC = () => {
       // Refresh the data to recalculate pagination
       await loadInitialData();
     } catch (error) {
-      console.error('Failed to delete visits:', error);
       message.error('Failed to delete visits. Please try again.');
     } finally {
       setIsDeleting(false);
@@ -517,6 +520,19 @@ export const VisitsPage: React.FC = () => {
     const set = selectedVisitIds;
     return visits.filter((v) => set.has(v.visit_id));
   }, [selectedVisitIds, visits]);
+
+  const { customerVisitCount, staffVisitCount } = useMemo(() => {
+    let customerCount = 0;
+    let staffCount = 0;
+    for (const visit of visits) {
+      if (visit.person_type === 'customer') {
+        customerCount += 1;
+      } else if (visit.person_type === 'staff') {
+        staffCount += 1;
+      }
+    }
+    return { customerVisitCount: customerCount, staffVisitCount: staffCount };
+  }, [visits]);
 
   const bestPrimaryCandidateId = useMemo(() => {
     if (selectedVisits.length === 0) return undefined;
@@ -653,15 +669,11 @@ export const VisitsPage: React.FC = () => {
           </Col>
           <Col span={6}>
             <Text strong>Customers: </Text>
-            <Text>
-              {visits.filter((v) => v.person_type === 'customer').length}
-            </Text>
+            <Text>{customerVisitCount}</Text>
           </Col>
           <Col span={6}>
             <Text strong>Staff: </Text>
-            <Text>
-              {visits.filter((v) => v.person_type === 'staff').length}
-            </Text>
+            <Text>{staffVisitCount}</Text>
           </Col>
           <Col span={6}>
             <Text type="secondary" className="text-sm">
@@ -777,25 +789,32 @@ export const VisitsPage: React.FC = () => {
                     </div>
 
                     <div className="flex flex-col items-center mb-3">
-                      {visit.image_path ? (
+                      {visit.image_path &&
+                      !failedImageVisitIds.has(visit.visit_id) ? (
                         <img
                           src={visit.image_path}
                           alt="Captured face"
                           className="w-20 h-20 rounded-full object-cover border-2 border-gray-200 mb-2 cursor-pointer"
-                          onError={(e) => {
-                            // Fallback to avatar if image fails to load
-                            const target = e.target as HTMLImageElement;
-                            target.onerror = null;
-                            target.style.display = 'none';
-                            target.nextElementSibling?.removeAttribute('style');
-                          }}
+                          onError={() =>
+                            setFailedImageVisitIds((prev) => {
+                              if (prev.has(visit.visit_id)) return prev;
+                              const next = new Set(prev);
+                              next.add(visit.visit_id);
+                              return next;
+                            })
+                          }
                         />
                       ) : null}
                       <Avatar
                         size={64}
                         icon={<UserOutlined />}
                         className="mb-2"
-                        style={visit.image_path ? { display: 'none' } : {}}
+                        style={
+                          visit.image_path &&
+                          !failedImageVisitIds.has(visit.visit_id)
+                            ? { display: 'none' }
+                            : {}
+                        }
                       />
                       <div className="text-center">
                         <Text strong>

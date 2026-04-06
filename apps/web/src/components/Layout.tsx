@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Layout as AntLayout,
   Menu,
@@ -34,6 +35,7 @@ const { Header, Sider, Content } = AntLayout;
 const { Text } = Typography;
 
 export const AppLayout: React.FC = () => {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const { message } = App.useApp();
@@ -82,6 +84,7 @@ export const AppLayout: React.FC = () => {
       await apiClient.switchView(actualTenantId);
       // Convert back to '__global__' for state (to match Select component expectation)
       setSelectedTenantId(actualTenantId ?? '__global__');
+      let redirectPath: string | null = null;
 
       if (actualTenantId) {
         const tenant = tenants.find((t) => t.tenant_id === actualTenantId);
@@ -92,8 +95,7 @@ export const AppLayout: React.FC = () => {
         // If user is on a global page, redirect to tenant dashboard
         const currentPath = location.pathname;
         if (currentPath === '/tenants' || currentPath === '/users') {
-          navigate('/dashboard');
-          return;
+          redirectPath = '/dashboard';
         }
       } else {
         message.success('Switched to global view (all tenants)');
@@ -111,15 +113,17 @@ export const AppLayout: React.FC = () => {
           '/reports',
         ];
         if (tenantSpecificPaths.includes(currentPath)) {
-          navigate('/tenants');
-          return;
+          redirectPath = '/tenants';
         }
       }
 
-      // Refresh current page data for context switch
-      window.location.reload();
-    } catch (error) {
-      console.error('Failed to switch view:', error);
+      // Refresh active data without forcing a full page reload.
+      await queryClient.invalidateQueries();
+      await queryClient.refetchQueries({ type: 'active' });
+      if (redirectPath) {
+        navigate(redirectPath);
+      }
+    } catch {
       message.error('Failed to switch view');
     }
   };

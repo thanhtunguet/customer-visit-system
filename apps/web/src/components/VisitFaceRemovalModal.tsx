@@ -6,7 +6,7 @@ import {
   Table,
   Space,
   Alert,
-  message,
+  App,
   Tag,
   Image,
 } from 'antd';
@@ -36,6 +36,7 @@ export const VisitFaceRemovalModal: React.FC<VisitFaceRemovalModalProps> = ({
   onRemovalComplete,
 }) => {
   const [loading, setLoading] = useState(false);
+  const { message } = App.useApp();
   const [visits, setVisits] = useState<VisitWithFace[]>([]);
   const [selectedVisitIds, setSelectedVisitIds] = useState<string[]>([]);
   const [removing, setRemoving] = useState(false);
@@ -62,7 +63,6 @@ export const VisitFaceRemovalModal: React.FC<VisitFaceRemovalModalProps> = ({
       setVisits(visitsWithFaces);
     } catch (error) {
       message.error('Failed to load customer visits');
-      console.error('Error loading visits:', error);
     } finally {
       setLoading(false);
     }
@@ -89,9 +89,8 @@ export const VisitFaceRemovalModal: React.FC<VisitFaceRemovalModalProps> = ({
         try {
           await apiClient.removeVisitFaceDetection(visitId);
           successCount++;
-        } catch (error) {
+        } catch {
           failCount++;
-          console.error(`Failed to remove visit ${visitId}:`, error);
         }
       }
 
@@ -106,7 +105,6 @@ export const VisitFaceRemovalModal: React.FC<VisitFaceRemovalModalProps> = ({
       }
     } catch (error) {
       message.error('Failed to remove face detections');
-      console.error('Error removing visits:', error);
     } finally {
       setRemoving(false);
     }

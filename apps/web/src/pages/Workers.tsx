@@ -17,7 +17,7 @@ import {
   Badge,
   Select,
   Input,
-  message,
+  App,
 } from 'antd';
 import type { BadgeProps } from 'antd';
 import {
@@ -89,6 +89,7 @@ const normalizeWorker = (worker: WorkerApi): Worker => ({
 // WorkersResponse shape no longer used directly
 
 const Workers: React.FC = () => {
+  const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
@@ -98,6 +99,7 @@ const Workers: React.FC = () => {
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
+  const isMountedRef = useRef(true);
   const [loading, setLoading] = useState(true);
   const [summaryStats, setSummaryStats] = useState<{
     total_count: number;
@@ -120,23 +122,11 @@ const Workers: React.FC = () => {
   const [siteFilter, setSiteFilter] = useState<number | undefined>(undefined);
   const [searchText, setSearchText] = useState('');
 
-  // Setup WebSocket connection once on mount
-  useEffect(() => {
-    setupWebSocket();
-
-    return () => {
-      if (wsRef.current) {
-        wsRef.current.close();
-      }
-      // Clear any pending reconnection timeout
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-        reconnectTimeoutRef.current = null;
-      }
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   const setupWebSocket = useCallback(() => {
+    if (!isMountedRef.current) {
+      return;
+    }
+
     // Clean up existing connection first
     if (wsRef.current && wsRef.current.readyState !== WebSocket.CLOSED) {
       wsRef.current.close();
@@ -152,7 +142,7 @@ const Workers: React.FC = () => {
     const currentTenant = apiClient.getCurrentTenant();
 
     if (!token || !currentTenant) {
-      console.warn('No token or tenant for WebSocket connection');
+      setWsConnected(false);
       return;
     }
 
@@ -161,18 +151,20 @@ const Workers: React.FC = () => {
       const ws = new WebSocket(wsUrl);
 
       ws.onopen = () => {
-        console.log('WebSocket connected');
+        if (!isMountedRef.current) {
+          ws.close();
+          return;
+        }
         setWsConnected(true);
       };
 
       ws.onmessage = (event) => {
         try {
-          const message = JSON.parse(event.data);
-          console.log('WebSocket message received:', message);
+          const payload = JSON.parse(event.data);
 
-          if (message.type === 'initial_data') {
-            const normalizedWorkers = Array.isArray(message.data)
-              ? message.data.map((worker: WorkerApi) => normalizeWorker(worker))
+          if (payload.type === 'initial_data') {
+            const normalizedWorkers = Array.isArray(payload.data)
+              ? payload.data.map((worker: WorkerApi) => normalizeWorker(worker))
               : [];
             setWorkers(normalizedWorkers);
             // Update summary stats
@@ -194,11 +186,11 @@ const Workers: React.FC = () => {
               error_count: error,
             });
           } else if (
-            message.type === 'worker_registered' ||
-            message.type === 'worker_updated' ||
-            message.type === 'worker_status_changed'
+            payload.type === 'worker_registered' ||
+            payload.type === 'worker_updated' ||
+            payload.type === 'worker_status_changed'
           ) {
-            const updatedWorker = normalizeWorker(message.data as WorkerApi);
+            const updatedWorker = normalizeWorker(payload.data as WorkerApi);
 
             setWorkers((prev) => {
               const newWorkers = prev.map((w) =>
@@ -231,8 +223,8 @@ const Workers: React.FC = () => {
 
               return newWorkers;
             });
-          } else if (message.type === 'worker_removed') {
-            const removedWorkerId = message.data.worker_id;
+          } else if (payload.type === 'worker_removed') {
+            const removedWorkerId = payload.data.worker_id;
 
             setWorkers((prev) => {
               const newWorkers = prev.filter(
@@ -260,28 +252,18 @@ const Workers: React.FC = () => {
 
               return newWorkers;
             });
-          } else if (message.type === 'ping') {
+          } else if (payload.type === 'ping') {
             // Respond to ping
-            console.log('WebSocket ping received, sending pong');
             try {
               ws.send('pong');
-            } catch (error) {
-              console.error('Failed to send pong:', error);
-            }
-          } else {
-            console.log(
-              'Unknown WebSocket message type:',
-              message.type,
-              message
-            );
+            } catch {}
           }
-        } catch (error) {
-          console.error('Error parsing WebSocket message:', error);
+        } catch {
+          // Ignore malformed messages.
         }
       };
 
       ws.onclose = () => {
-        console.log('WebSocket disconnected');
         setWsConnected(false);
 
         // Clear any existing timeout and set up reconnection
@@ -291,6 +273,9 @@ const Workers: React.FC = () => {
 
         // Reconnect after 5 seconds only if component is still mounted
         reconnectTimeoutRef.current = setTimeout(() => {
+          if (!isMountedRef.current) {
+            return;
+          }
           if (
             wsRef.current === null ||
             wsRef.current.readyState === WebSocket.CLOSED
@@ -300,16 +285,31 @@ const Workers: React.FC = () => {
         }, 5000);
       };
 
-      ws.onerror = (error) => {
-        console.error('WebSocket error:', error);
+      ws.onerror = () => {
         setWsConnected(false);
       };
 
       wsRef.current = ws;
-    } catch (error) {
-      console.error('Error setting up WebSocket:', error);
+    } catch {
+      setWsConnected(false);
     }
-  }, []); // No dependencies needed as it uses refs and doesn't depend on state
+  }, []);
+
+  // Setup WebSocket connection once on mount
+  useEffect(() => {
+    setupWebSocket();
+
+    return () => {
+      isMountedRef.current = false;
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+    };
+  }, [setupWebSocket]);
 
   const loadWorkersData = useCallback(async () => {
     try {
@@ -346,11 +346,10 @@ const Workers: React.FC = () => {
       });
       return true;
     } catch (error) {
-      console.error('Failed to load workers:', error);
       message.error('Failed to load workers');
       throw error;
     }
-  }, [statusFilter]); // Only depend on statusFilter as it's used in the API call
+  }, [statusFilter, message]);
 
   const workersQuery = useQuery({
     queryKey: queryKeys.workers(statusFilter),
@@ -371,14 +370,13 @@ const Workers: React.FC = () => {
       const response = await apiClient.cleanupStaleWorkers(300); // 5 minutes in seconds
       message.success(response.message);
       await loadWorkers();
-    } catch (error) {
-      console.error('Failed to cleanup stale workers:', error);
+    } catch {
       message.error('Failed to cleanup stale workers');
     }
   };
 
   const handleDeleteWorker = async (workerId: string, workerName: string) => {
-    Modal.confirm({
+    modal.confirm({
       title: 'Delete Worker',
       content: `Are you sure you want to delete worker "${workerName}"?`,
       okText: 'Delete',
@@ -390,8 +388,7 @@ const Workers: React.FC = () => {
           await queryClient.invalidateQueries({
             queryKey: queryKeys.workers(statusFilter),
           });
-        } catch (error) {
-          console.error('Failed to delete worker:', error);
+        } catch {
           message.error('Failed to delete worker');
         }
       },

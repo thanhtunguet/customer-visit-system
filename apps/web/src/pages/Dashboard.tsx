@@ -36,8 +36,6 @@ const COLORS = {
 
 // Note: Seed data functions removed - using real API data only
 
-// Note: Seed data functions removed - using real API data only
-
 export const Dashboard: React.FC = () => {
   const dashboardQuery = useQuery({
     queryKey: queryKeys.dashboard,

@@ -6,7 +6,6 @@ import { useAuth } from '../contexts/AuthContext';
 interface RoleBasedRouteProps {
   children: React.ReactNode;
   allowedRoles: string[];
-  fallbackPath?: string;
 }
 
 export const RoleBasedRoute: React.FC<RoleBasedRouteProps> = ({

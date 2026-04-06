@@ -65,13 +65,6 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
   const [selectedSiteId, setSelectedSiteId] = useState<number | null>(null);
   const [loadingSites, setLoadingSites] = useState(false);
 
-  // Load sites when modal opens
-  useEffect(() => {
-    if (visible) {
-      loadSites();
-    }
-  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const loadSites = useCallback(async () => {
     try {
       setLoadingSites(true);
@@ -80,12 +73,19 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
       if (sitesData.length > 0 && !selectedSiteId) {
         setSelectedSiteId(sitesData[0].site_id);
       }
-    } catch (error) {
-      console.error('Failed to load sites:', error);
+    } catch {
+      setSites([]);
     } finally {
       setLoadingSites(false);
     }
   }, [selectedSiteId]);
+
+  // Load sites when modal opens
+  useEffect(() => {
+    if (visible) {
+      void loadSites();
+    }
+  }, [visible, loadSites]);
 
   const resetState = () => {
     setUploading(false);
@@ -150,8 +150,6 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
       setFileList([]);
       setProcessingComplete(true);
     } catch (error: unknown) {
-      console.error('Failed to process images:', error);
-
       // Create error results for all files
       const errorResults: ProcessingResult[] = files.map((file) => ({
         success: false,

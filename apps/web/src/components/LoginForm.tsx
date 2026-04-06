@@ -32,10 +32,6 @@ export const LoginForm: React.FC = () => {
       navigate('/dashboard');
     } catch (err: unknown) {
       const apiError = toApiError(err);
-      console.log('Login error:', err);
-      console.log('Error response:', apiError.response);
-      console.log('Error status:', apiError.response?.status);
-      console.log('Error data:', apiError.response?.data);
 
       const errorData = apiError.response?.data;
       const status = apiError.response?.status;

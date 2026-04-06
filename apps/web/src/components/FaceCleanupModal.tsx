@@ -9,8 +9,8 @@ import {
   Statistic,
   Row,
   Col,
-  message,
   Spin,
+  App,
 } from 'antd';
 import { DeleteOutlined, ClearOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
@@ -43,6 +43,7 @@ export const FaceCleanupModal: React.FC<FaceCleanupModalProps> = ({
   onClose,
   onCleanupComplete,
 }) => {
+  const { message } = App.useApp();
   const [loading, setLoading] = useState(false);
   const [cleaning, setCleaning] = useState(false);
   const [stats, setStats] = useState<CustomerStats | null>(null);
@@ -82,7 +83,6 @@ export const FaceCleanupModal: React.FC<FaceCleanupModalProps> = ({
       }
     } catch (error: unknown) {
       message.error('Failed to load customer statistics');
-      console.error('Error loading customer stats:', error);
     } finally {
       setLoading(false);
     }
@@ -114,7 +114,6 @@ export const FaceCleanupModal: React.FC<FaceCleanupModalProps> = ({
       onClose();
     } catch (error: unknown) {
       message.error(getApiErrorDetail(error, 'Failed to cleanup face detections'));
-      console.error('Error cleaning up faces:', error);
     } finally {
       setCleaning(false);
     }

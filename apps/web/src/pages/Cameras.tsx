@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
@@ -57,6 +57,9 @@ export const Cameras: React.FC = () => {
   const [processingStatuses, setProcessingStatuses] = useState<
     Record<string, boolean>
   >({});
+  const sseReconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
   // WebRTC streaming state
 
@@ -90,9 +93,11 @@ export const Cameras: React.FC = () => {
   // Real-time camera status updates using Server-Sent Events
   useEffect(() => {
     let eventSource: EventSource | null = null;
+    let active = true;
 
     if (selectedSite && cameras.length > 0) {
       const setupSSE = async () => {
+        if (!active) return;
         try {
           // Get initial status
           const response = await apiClient.get<{
@@ -150,7 +155,6 @@ export const Cameras: React.FC = () => {
                   ...prev,
                   [data.camera_id]: data.data.processing_active || false,
                 }));
-                console.log('Real-time camera status update:', data);
               } else if (data.type === 'site_status_update') {
                 const newStatuses: Record<string, boolean> = {};
                 const newProcessingStatuses: Record<string, boolean> = {};
@@ -170,30 +174,24 @@ export const Cameras: React.FC = () => {
                 }
                 setStreamStatuses(newStatuses);
                 setProcessingStatuses(newProcessingStatuses);
-                console.log('Real-time site status update:', data.data);
-              } else if (data.type === 'connected') {
-                console.log(
-                  'Connected to camera status stream for site:',
-                  data.site_id
-                );
-              } else if (data.type === 'keepalive') {
-                // Handle keepalive
               }
             } catch (err) {
-              console.error('Error parsing SSE data:', err);
+              // Ignore malformed payloads and keep stream alive.
             }
           };
 
-          eventSource.onerror = (error) => {
-            console.error('SSE connection error:', error);
+          eventSource.onerror = () => {
             eventSource?.close();
+            eventSource = null;
 
             // Fallback to polling on SSE failure
-            setTimeout(setupSSE, 5000);
+            if (active) {
+              sseReconnectTimeoutRef.current = setTimeout(() => {
+                void setupSSE();
+              }, 5000);
+            }
           };
         } catch (err) {
-          console.error('Failed to setup real-time updates:', err);
-
           // Fallback to individual camera status checks
           const statuses: Record<string, boolean> = {};
           const processingStatuses: Record<string, boolean> = {};
@@ -207,7 +205,7 @@ export const Cameras: React.FC = () => {
               statuses[camera.camera_id] = status.stream_active;
               processingStatuses[camera.camera_id] =
                 status.processing_active || false;
-            } catch (err) {
+            } catch {
               statuses[camera.camera_id] = false;
               processingStatuses[camera.camera_id] = false;
             }
@@ -222,8 +220,13 @@ export const Cameras: React.FC = () => {
     }
 
     return () => {
+      active = false;
       if (eventSource) {
         eventSource.close();
+      }
+      if (sseReconnectTimeoutRef.current) {
+        clearTimeout(sseReconnectTimeoutRef.current);
+        sseReconnectTimeoutRef.current = null;
       }
     };
   }, [selectedSite, cameras]);
@@ -295,7 +298,6 @@ export const Cameras: React.FC = () => {
   };
 
   const handleViewStream = async (camera: Camera) => {
-    console.log('🟢 WebRTC View Stream clicked - camera:', camera.camera_id);
     setStreamingCamera(camera);
     setStreamIntent('view');
     setStreamModalVisible(true);

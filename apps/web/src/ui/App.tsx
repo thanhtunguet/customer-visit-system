@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   Navigate,
 } from 'react-router-dom';
-import { ConfigProvider, App as AntApp } from 'antd';
+import { ConfigProvider, App as AntApp, Spin } from 'antd';
 import { AppLayout } from '../components/Layout';
 import { LoginForm } from '../components/LoginForm';
 import { TenantProvider } from '../contexts/TenantContext';
@@ -16,18 +16,37 @@ import {
   SiteManagementRoute,
   TenantAdminRoute,
 } from '../components/RoleBasedRoute';
-import { Dashboard } from '../pages/Dashboard';
-import { Sites } from '../pages/Sites';
-import { Cameras } from '../pages/Cameras';
-import { StaffPage } from '../pages/Staff';
-import { Customers } from '../pages/Customers';
-import { VisitsPage } from '../pages/Visits';
-import { Reports } from '../pages/Reports';
-import { TenantsPage } from '../pages/Tenants';
-import { Users } from '../pages/Users';
-import Workers from '../pages/Workers';
-import ApiKeys from '../pages/ApiKeys';
 import '../styles.css';
+
+const Dashboard = lazy(() =>
+  import('../pages/Dashboard').then((m) => ({ default: m.Dashboard }))
+);
+const Sites = lazy(() =>
+  import('../pages/Sites').then((m) => ({ default: m.Sites }))
+);
+const Cameras = lazy(() =>
+  import('../pages/Cameras').then((m) => ({ default: m.Cameras }))
+);
+const StaffPage = lazy(() =>
+  import('../pages/Staff').then((m) => ({ default: m.StaffPage }))
+);
+const Customers = lazy(() =>
+  import('../pages/Customers').then((m) => ({ default: m.Customers }))
+);
+const VisitsPage = lazy(() =>
+  import('../pages/Visits').then((m) => ({ default: m.VisitsPage }))
+);
+const Reports = lazy(() =>
+  import('../pages/Reports').then((m) => ({ default: m.Reports }))
+);
+const TenantsPage = lazy(() =>
+  import('../pages/Tenants').then((m) => ({ default: m.TenantsPage }))
+);
+const Users = lazy(() =>
+  import('../pages/Users').then((m) => ({ default: m.Users }))
+);
+const Workers = lazy(() => import('../pages/Workers'));
+const ApiKeys = lazy(() => import('../pages/ApiKeys'));
 
 // Protected Route component
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
@@ -57,113 +76,121 @@ export function App() {
         <TenantProvider>
           <Router>
             <div className="min-h-screen bg-gray-50">
-              <Routes>
-                {/* Public Routes */}
-                <Route
-                  path="/login"
-                  element={
-                    <PublicRoute>
-                      <LoginForm />
-                    </PublicRoute>
-                  }
-                />
-
-                {/* Protected Routes */}
-                <Route
-                  path="/"
-                  element={
-                    <ProtectedRoute>
-                      <AppLayout />
-                    </ProtectedRoute>
-                  }
-                >
-                  <Route index element={<Navigate to="/dashboard" replace />} />
-                  <Route path="dashboard" element={<Dashboard />} />
+              <Suspense
+                fallback={
+                  <div className="min-h-[50vh] flex items-center justify-center">
+                    <Spin size="large" />
+                  </div>
+                }
+              >
+                <Routes>
+                  {/* Public Routes */}
                   <Route
-                    path="sites"
+                    path="/login"
                     element={
-                      <SiteManagementRoute>
-                        <Sites />
-                      </SiteManagementRoute>
+                      <PublicRoute>
+                        <LoginForm />
+                      </PublicRoute>
                     }
                   />
 
-                  {/* Implemented pages */}
+                  {/* Protected Routes */}
                   <Route
-                    path="cameras"
+                    path="/"
                     element={
-                      <TenantAdminRoute>
-                        <Cameras />
-                      </TenantAdminRoute>
+                      <ProtectedRoute>
+                        <AppLayout />
+                      </ProtectedRoute>
                     }
-                  />
-                  <Route
-                    path="workers"
-                    element={
-                      <TenantAdminRoute>
-                        <Workers />
-                      </TenantAdminRoute>
-                    }
-                  />
-                  <Route
-                    path="staff"
-                    element={
-                      <TenantAdminRoute>
-                        <StaffPage />
-                      </TenantAdminRoute>
-                    }
-                  />
-                  <Route
-                    path="customers"
-                    element={
-                      <TenantAdminRoute>
-                        <Customers />
-                      </TenantAdminRoute>
-                    }
-                  />
-                  <Route path="visits" element={<VisitsPage />} />
+                  >
+                    <Route index element={<Navigate to="/dashboard" replace />} />
+                    <Route path="dashboard" element={<Dashboard />} />
+                    <Route
+                      path="sites"
+                      element={
+                        <SiteManagementRoute>
+                          <Sites />
+                        </SiteManagementRoute>
+                      }
+                    />
 
-                  {/* Placeholder routes for other pages */}
-                  <Route
-                    path="reports"
-                    element={
-                      <TenantAdminRoute>
-                        <Reports />
-                      </TenantAdminRoute>
-                    }
-                  />
-                  <Route
-                    path="tenants"
-                    element={
-                      <TenantManagementRoute>
-                        <TenantsPage />
-                      </TenantManagementRoute>
-                    }
-                  />
-                  <Route
-                    path="users"
-                    element={
-                      <SystemAdminRoute>
-                        <Users />
-                      </SystemAdminRoute>
-                    }
-                  />
-                  <Route
-                    path="api-keys"
-                    element={
-                      <TenantAdminRoute>
-                        <ApiKeys />
-                      </TenantAdminRoute>
-                    }
-                  />
-                </Route>
+                    {/* Implemented pages */}
+                    <Route
+                      path="cameras"
+                      element={
+                        <TenantAdminRoute>
+                          <Cameras />
+                        </TenantAdminRoute>
+                      }
+                    />
+                    <Route
+                      path="workers"
+                      element={
+                        <TenantAdminRoute>
+                          <Workers />
+                        </TenantAdminRoute>
+                      }
+                    />
+                    <Route
+                      path="staff"
+                      element={
+                        <TenantAdminRoute>
+                          <StaffPage />
+                        </TenantAdminRoute>
+                      }
+                    />
+                    <Route
+                      path="customers"
+                      element={
+                        <TenantAdminRoute>
+                          <Customers />
+                        </TenantAdminRoute>
+                      }
+                    />
+                    <Route path="visits" element={<VisitsPage />} />
 
-                {/* Catch all route */}
-                <Route
-                  path="*"
-                  element={<Navigate to="/dashboard" replace />}
-                />
-              </Routes>
+                    {/* Placeholder routes for other pages */}
+                    <Route
+                      path="reports"
+                      element={
+                        <TenantAdminRoute>
+                          <Reports />
+                        </TenantAdminRoute>
+                      }
+                    />
+                    <Route
+                      path="tenants"
+                      element={
+                        <TenantManagementRoute>
+                          <TenantsPage />
+                        </TenantManagementRoute>
+                      }
+                    />
+                    <Route
+                      path="users"
+                      element={
+                        <SystemAdminRoute>
+                          <Users />
+                        </SystemAdminRoute>
+                      }
+                    />
+                    <Route
+                      path="api-keys"
+                      element={
+                        <TenantAdminRoute>
+                          <ApiKeys />
+                        </TenantAdminRoute>
+                      }
+                    />
+                  </Route>
+
+                  {/* Catch all route */}
+                  <Route
+                    path="*"
+                    element={<Navigate to="/dashboard" replace />}
+                  />
+                </Routes>
+              </Suspense>
             </div>
           </Router>
         </TenantProvider>

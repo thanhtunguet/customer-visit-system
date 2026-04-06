@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   Upload,
   Button,
@@ -232,8 +232,13 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
 
     const CHUNK_SIZE = 3; // Process 3 images at a time to avoid timeout
     const MAX_RETRIES = 2;
-
     const controller = new AbortController();
+
+    const ensureNotAborted = () => {
+      if (controller.signal.aborted) {
+        throw new DOMException('Upload cancelled', 'AbortError');
+      }
+    };
 
     try {
       setUploading(true);
@@ -250,6 +255,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
         chunkStart < files.length;
         chunkStart += CHUNK_SIZE
       ) {
+        ensureNotAborted();
         const chunk = files.slice(
           chunkStart,
           Math.min(chunkStart + CHUNK_SIZE, files.length)
@@ -257,6 +263,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
 
         // Convert chunk to base64 with progress tracking
         const chunkPromises = chunk.map(async (file, index) => {
+          ensureNotAborted();
           const globalIndex = chunkStart + index;
           setUploadProgress({
             current: globalIndex,
@@ -308,10 +315,6 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
               successCount += bulkResult.length;
               chunkProcessed = true;
 
-              console.log(
-                `Bulk upload succeeded for ${bulkResult.length} out of ${chunkData.length} images`
-              );
-
               // If bulk upload was partial, we need to track which ones failed
               if (bulkResult.length < chunkData.length) {
                 const failedCount = chunkData.length - bulkResult.length;
@@ -322,16 +325,8 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
                   );
                 }
               }
-            } else {
-              console.warn(
-                'Bulk upload returned invalid or empty response, falling back to individual uploads'
-              );
             }
-          } catch (bulkError) {
-            console.warn(
-              'Bulk upload failed for chunk, falling back to individual uploads:',
-              bulkError
-            );
+          } catch {
             // Don't set chunkProcessed = true here, so we fall back to individual processing
           }
         }
@@ -348,6 +343,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
               attempt < MAX_RETRIES && !uploaded;
               attempt++
             ) {
+              ensureNotAborted();
               try {
                 setUploadProgress({
                   current: chunkStart + i,
@@ -370,11 +366,6 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
                   axiosError.code === 'ECONNABORTED' ||
                   axiosError.message?.includes('timeout');
                 const isServerError = (axiosError.response?.status ?? 0) >= 500;
-
-                console.warn(
-                  `Upload attempt ${attempt + 1} failed for ${img.name}:`,
-                  error
-                );
 
                 if (attempt === MAX_RETRIES - 1) {
                   errorCount++;
@@ -399,9 +390,7 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
 
       // Show final results
       if (successCount > 0 && errorCount === 0) {
-        message.success(
-          `All ${successCount} face images uploaded successfully`
-        );
+        message.success(`All ${successCount} face images uploaded successfully`);
       } else if (successCount > 0) {
         message.warning(
           `${successCount} images uploaded successfully, ${errorCount} failed${
@@ -418,7 +407,9 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
 
       onImagesChange();
     } catch (error) {
-      message.error(getApiErrorDetail(error, 'Failed to upload images'));
+      if (!controller.signal.aborted) {
+        message.error(getApiErrorDetail(error, 'Failed to upload images'));
+      }
     } finally {
       setUploading(false);
       setUploadProgress(null);
@@ -450,7 +441,6 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
 
       return cameras;
     } catch (error) {
-      console.error('Error getting cameras:', error);
       message.error('Failed to access camera devices');
       return [];
     }
@@ -484,7 +474,6 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
 
         return stream;
       } catch (error) {
-        console.error('Error starting camera:', error);
         message.error(
           'Failed to start camera. Please check camera permissions.'
         );
@@ -508,8 +497,9 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
   // Open camera modal
   const openCameraModal = async () => {
     setCameraModalVisible(true);
-    await getAvailableCameras();
-    await startCamera(selectedCameraId);
+    const cameras = await getAvailableCameras();
+    const cameraToStart = selectedCameraId || cameras[0]?.deviceId;
+    await startCamera(cameraToStart);
   };
 
   // Close camera modal
@@ -648,12 +638,19 @@ export const StaffFaceGallery: React.FC<StaffFaceGalleryProps> = ({
       // Refresh the image list
       onImagesChange();
     } catch (error) {
-      console.error('Failed to recalculate face images:', error);
       message.error('Failed to recalculate face images');
     } finally {
       setRecalculatingAll(false);
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, [cameraStream]);
 
   // Handle image preview
   const handlePreview = (image: StaffFaceImage) => {

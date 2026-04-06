@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Card,
   Row,
@@ -11,6 +11,8 @@ import {
   Tag,
   Tooltip,
   App,
+  Modal,
+  Input,
 } from 'antd';
 import {
   DeleteOutlined,
@@ -52,7 +54,7 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
 }) => {
   const [images, setImages] = useState<CustomerFaceImage[]>([]);
   const [loading, setLoading] = useState(false);
-  const { message, modal } = App.useApp();
+  const { message } = App.useApp();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedImages, setSelectedImages] = useState<Set<number>>(new Set());
@@ -61,8 +63,9 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
   );
   const [imageUrls, setImageUrls] = useState<Record<number, string>>({});
 
-  // Ref to track if user is holding Shift/Ctrl/Cmd
-  const isMultiSelectRef = useRef(false);
+  const [reassignModalVisible, setReassignModalVisible] = useState(false);
+  const [reassignTargetId, setReassignTargetId] = useState('');
+  const [reassigning, setReassigning] = useState(false);
 
   const loadImages = useCallback(async () => {
     try {
@@ -90,35 +93,11 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
     loadImages();
   }, [loadImages]);
 
-  useEffect(() => {
-    // Listen for keyboard events for multi-select
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Meta') {
-        isMultiSelectRef.current = true;
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Meta') {
-        isMultiSelectRef.current = false;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, []);
-
   const loadImageUrl = async (imageId: number, imagePath: string) => {
     try {
       const url = await apiClient.getImageUrl(imagePath);
       setImageUrls((prev) => ({ ...prev, [imageId]: url }));
-    } catch (error) {
-      console.error('Failed to load image:', error);
+    } catch {
       setImageUrls((prev) => ({ ...prev, [imageId]: IMAGE_PLACEHOLDER }));
     }
   };
@@ -171,9 +150,6 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
         imageIds
       );
 
-      // Log response for debugging
-      console.log('Delete response:', response);
-
       message.success(
         `Successfully deleted ${response.deleted_count} face image${response.deleted_count > 1 ? 's' : ''}`
       );
@@ -222,6 +198,28 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
       window.open(imageUrl, '_blank');
     } else {
       message.warning('Image is still loading, please try again in a moment');
+    }
+  };
+
+  const handleReassignSelected = async () => {
+    const targetId = parseInt(reassignTargetId.trim(), 10);
+    if (!targetId || selectedImages.size === 0) return;
+
+    setReassigning(true);
+    try {
+      for (const imgId of Array.from(selectedImages)) {
+        await apiClient.reassignFaceImage(imgId, targetId);
+      }
+      message.success('Images reassigned');
+      setSelectedImages(new Set());
+      setReassignModalVisible(false);
+      setReassignTargetId('');
+      await loadImages();
+      onImagesChange?.();
+    } catch (e: unknown) {
+      message.error(getApiErrorDetail(e, 'Failed to reassign images'));
+    } finally {
+      setReassigning(false);
     }
   };
 
@@ -424,40 +422,7 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
           {selectedImages.size > 0 && (
             <Button
               size="small"
-              onClick={() => {
-                modal.confirm({
-                  title: `Reassign ${selectedImages.size} image(s)`,
-                  content: (
-                    <div className="space-y-2 mt-4">
-                      <div>New customer ID</div>
-                      <input
-                        id="reassign-input"
-                        className="w-full border rounded px-2 py-1"
-                        placeholder="Enter customer id"
-                      />
-                    </div>
-                  ),
-                  okText: 'Reassign',
-                  onOk: async () => {
-                    const input = document.getElementById(
-                      'reassign-input'
-                    ) as HTMLInputElement;
-                    const targetId = parseInt(input?.value || '', 10);
-                    if (!targetId || selectedImages.size === 0) return;
-                    try {
-                      for (const imgId of Array.from(selectedImages)) {
-                        await apiClient.reassignFaceImage(imgId, targetId);
-                      }
-                      message.success('Images reassigned');
-                      setSelectedImages(new Set());
-                      await loadImages();
-                      onImagesChange?.();
-                    } catch (e: unknown) {
-                      message.error(getApiErrorDetail(e, 'Failed to reassign images'));
-                    }
-                  },
-                });
-              }}
+              onClick={() => setReassignModalVisible(true)}
             >
               Reassign Selected…
             </Button>
@@ -491,6 +456,30 @@ export const CustomerFaceGallery: React.FC<CustomerFaceGalleryProps> = ({
           <Row gutter={[16, 16]}>{images.map(renderImage)}</Row>
         )}
       </div>
+      <Modal
+        title={`Reassign ${selectedImages.size} image(s)`}
+        open={reassignModalVisible}
+        onCancel={() => {
+          if (reassigning) return;
+          setReassignModalVisible(false);
+          setReassignTargetId('');
+        }}
+        onOk={handleReassignSelected}
+        okText={reassigning ? 'Reassigning...' : 'Reassign'}
+        okButtonProps={{
+          loading: reassigning,
+          disabled: !reassignTargetId.trim(),
+        }}
+      >
+        <div className="space-y-2 mt-2">
+          <div>New customer ID</div>
+          <Input
+            value={reassignTargetId}
+            onChange={(e) => setReassignTargetId(e.target.value)}
+            placeholder="Enter customer id"
+          />
+        </div>
+      </Modal>
     </>
   );
 };

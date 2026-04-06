@@ -265,11 +265,6 @@ export const Customers: React.FC = () => {
 
       setSelectedRowKeys([]);
       setBulkMergeModalVisible(false);
-
-      // Optionally refresh customers after a delay
-      setTimeout(async () => {
-        await refreshCustomers();
-      }, 5000);
     } catch (err) {
       setError(getApiErrorDetail(err, 'Failed to start bulk merge'));
     } finally {
@@ -295,17 +290,12 @@ export const Customers: React.FC = () => {
         setError(null);
         // Reload customers to show updated avatars
         await refreshCustomers();
-        // You could also show a success message here
-        console.log(
-          `✅ Backfilled ${result.visits_processed} face images for customer ${customer.customer_id}`
-        );
       } else {
         setError(
           `No face images found to backfill for customer ${customer.name || customer.customer_id}`
         );
       }
     } catch (err) {
-      console.error('Backfill failed:', err);
       setError(
         getApiErrorDetail(
           err,

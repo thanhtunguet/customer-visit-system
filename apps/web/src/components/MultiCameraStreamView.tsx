@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Button, Space, Tag, Tooltip, Dropdown, MenuProps } from 'antd';
 import {
   FullscreenOutlined,
@@ -40,6 +40,7 @@ export const MultiCameraStreamView: React.FC<MultiCameraStreamViewProps> = ({
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [gridLayout, setGridLayout] = useState<GridLayout>('auto');
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   // Get active cameras
   const activeCameras = cameras.filter(
@@ -73,7 +74,7 @@ export const MultiCameraStreamView: React.FC<MultiCameraStreamViewProps> = ({
 
   // Handle fullscreen toggle
   const handleFullscreenToggle = useCallback(async () => {
-    const element = document.getElementById('multi-camera-container');
+    const element = containerRef.current;
     if (!element) return;
 
     try {
@@ -84,8 +85,8 @@ export const MultiCameraStreamView: React.FC<MultiCameraStreamViewProps> = ({
         await document.exitFullscreen();
         setIsFullscreen(false);
       }
-    } catch (err) {
-      console.error('Fullscreen toggle failed:', err);
+    } catch {
+      // Ignore fullscreen API errors from unsupported environments.
     }
   }, [isFullscreen]);
 
@@ -98,24 +99,9 @@ export const MultiCameraStreamView: React.FC<MultiCameraStreamViewProps> = ({
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
 
     return () => {
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      document.removeEventListener(
-        'webkitfullscreenchange',
-        handleFullscreenChange
-      );
-      document.removeEventListener(
-        'mozfullscreenchange',
-        handleFullscreenChange
-      );
-      document.removeEventListener(
-        'MSFullscreenChange',
-        handleFullscreenChange
-      );
     };
   }, []);
 
@@ -124,7 +110,7 @@ export const MultiCameraStreamView: React.FC<MultiCameraStreamViewProps> = ({
     return () => {
       // Exit fullscreen if active when component unmounts
       if (document.fullscreenElement) {
-        document.exitFullscreen().catch(console.error);
+        void document.exitFullscreen();
       }
     };
   }, []);
@@ -165,6 +151,7 @@ export const MultiCameraStreamView: React.FC<MultiCameraStreamViewProps> = ({
   return (
     <div
       id="multi-camera-container"
+      ref={containerRef}
       className={`space-y-4 ${isFullscreen ? 'bg-black p-4' : ''}`}
       style={{ height: isFullscreen ? '100vh' : 'auto' }}
     >

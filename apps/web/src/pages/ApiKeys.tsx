@@ -125,10 +125,8 @@ const ApiKeys: React.FC = () => {
           : undefined,
       };
 
-      console.log('Creating API key with payload:', payload);
       await createApiKeyMutation.mutateAsync(payload);
     } catch (error) {
-      console.error('API key creation error:', error);
       const errorMessage = getApiErrorDetail(error, 'Unknown error');
       message.error('Failed to create API key: ' + errorMessage);
     }
