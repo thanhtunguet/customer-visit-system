@@ -66,7 +66,7 @@ export const VisitFaceRemovalModal: React.FC<VisitFaceRemovalModalProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [customerId]);
+  }, [customerId, message]);
 
   useEffect(() => {
     if (visible && customerId) {

@@ -31,7 +31,7 @@ import { CameraForm } from '../components/CameraForm';
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
 import { getApiErrorDetail } from './types';
-import { Camera, Site, CameraType, CameraCreate } from '../types/api';
+import { Camera, CameraType, CameraCreate } from '../types/api';
 import dayjs from 'dayjs';
 
 const { Title } = Typography;

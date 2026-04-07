@@ -1,22 +1,7 @@
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  ReactNode,
-} from 'react';
+import React, { useState, useEffect, useCallback, ReactNode } from 'react';
 import { apiClient } from '../services/api';
 import { AuthUser } from '../types/api';
-
-interface AuthContextValue {
-  currentUser: AuthUser | null;
-  loading: boolean;
-  error: string | null;
-  refetch: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext } from './AuthContextInternal';
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
@@ -58,10 +43,4 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = (): AuthContextValue => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
 };

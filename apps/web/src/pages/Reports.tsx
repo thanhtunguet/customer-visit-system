@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Card,
@@ -160,7 +160,6 @@ export const Reports: React.FC = () => {
   const avgDailyVisits = realStats.avgDailyVisits;
 
   const loadReportsData = useCallback(async () => {
-    try {
       // Prepare API parameters
       const params: Record<string, string | undefined> = {
         granularity,
@@ -402,11 +401,8 @@ export const Reports: React.FC = () => {
         }
       }
 
-      // TanStack Query requires a defined value from queryFn.
-      return { loaded: true as const };
-    } catch (error) {
-      throw error;
-    }
+    // TanStack Query requires a defined value from queryFn.
+    return { loaded: true as const };
   }, [dateRange, selectedSites, granularity]);
 
   const reportsQuery = useQuery({

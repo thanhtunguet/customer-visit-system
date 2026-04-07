@@ -256,7 +256,9 @@ const Workers: React.FC = () => {
             // Respond to ping
             try {
               ws.send('pong');
-            } catch {}
+            } catch {
+              // Ignore transient send errors while socket state changes.
+            }
           }
         } catch {
           // Ignore malformed messages.

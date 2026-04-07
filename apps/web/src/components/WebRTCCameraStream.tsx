@@ -327,7 +327,9 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       if (sessionRef.current) {
         try {
           await apiClient.stopWebRTCSession(sessionRef.current.session_id);
-        } catch {}
+        } catch {
+          // Ignore stop-session failures during local teardown.
+        }
       }
 
       setSession(null);
@@ -340,7 +342,9 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       // Attempt to stop camera stream on backend to release camera
       try {
         await apiClient.stopCameraStream(siteId, cameraId);
-      } catch {}
+      } catch {
+        // Ignore stop-stream failures to avoid blocking UI cleanup.
+      }
 
       message.success('WebRTC stream stopped');
     } catch (err: unknown) {
@@ -428,7 +432,9 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
             });
 
             await pc.addIceCandidate(candidate);
-          } catch {}
+          } catch {
+            // Ignore invalid ICE candidates from signaling transport.
+          }
           break;
 
         case 'stream-stop':
@@ -484,7 +490,9 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
                 });
 
                 await pc.addIceCandidate(candidate);
-              } catch {}
+              } catch {
+                // Ignore invalid ICE candidates from nested signaling payload.
+              }
               break;
 
             case 'stream-stop':
@@ -510,7 +518,9 @@ export const WebRTCCameraStream: React.FC<WebRTCCameraStreamProps> = ({
       // Ensure worker has camera stream started (assign and start capture)
       try {
         await apiClient.startCameraStream(Number(siteId), cameraId);
-      } catch {}
+      } catch {
+        // Best effort: session setup can continue even if this call races.
+      }
       // Prepare peer connection and signaling before asking server to start
       peerConnectionRef.current = setupPeerConnection();
       const ws = await setupSignalingConnection();

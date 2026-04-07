@@ -18,7 +18,6 @@ import {
   PhoneOutlined,
   MailOutlined,
 } from '@ant-design/icons';
-import { Customer } from '../types/api';
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
 import { getApiErrorDetail } from './types';

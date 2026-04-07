@@ -86,7 +86,7 @@ export const FaceCleanupModal: React.FC<FaceCleanupModalProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [customer]);
+  }, [customer, message]);
 
   useEffect(() => {
     if (visible && customer) {

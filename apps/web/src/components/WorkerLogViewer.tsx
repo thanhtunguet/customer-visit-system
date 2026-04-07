@@ -85,14 +85,6 @@ const WorkerLogViewer: React.FC<WorkerLogViewerProps> = ({
     [logs, levelFilter, searchFilter]
   );
 
-  // Auto-scroll to bottom when new logs arrive
-  const scrollToBottom = useCallback(() => {
-    if (autoScroll && logsContainerRef.current) {
-      logsContainerRef.current.scrollTop =
-        logsContainerRef.current.scrollHeight;
-    }
-  }, [autoScroll]);
-
   // Load recent logs
   const loadRecentLogs = useCallback(async () => {
     if (!workerId) return;

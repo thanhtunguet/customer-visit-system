@@ -16,7 +16,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import { apiClient } from '../services/api';
 import { queryKeys } from '../query/keys';
 import { getApiErrorDetail } from './types';
-import { Staff, Site, StaffCreate } from '../types/api';
+import { Staff, StaffCreate } from '../types/api';
 import { StaffDetailsModal } from '../components/StaffDetailsModal';
 import {
   ViewAction,

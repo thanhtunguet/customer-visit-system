@@ -72,7 +72,7 @@ export const CustomerMergeModal: React.FC<CustomerMergeModalProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [customer]);
+  }, [customer, message]);
 
   useEffect(() => {
     if (visible && customer) {

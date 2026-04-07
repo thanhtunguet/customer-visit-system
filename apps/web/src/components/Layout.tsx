@@ -29,7 +29,7 @@ import { apiClient } from '../services/api';
 import { UserRole } from '../types/api';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { useTenants } from '../contexts/useTenants';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 
 const { Header, Sider, Content } = AntLayout;
 const { Text } = Typography;
