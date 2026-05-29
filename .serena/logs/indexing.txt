@@ -1,0 +1,2 @@
+.codegraph/daemon.sock
+[Errno 6] No such device or address: '/home/tungpt/Development/customer-visit-system/.codegraph/daemon.sock'
