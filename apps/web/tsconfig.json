@@ -10,7 +10,6 @@
     "moduleResolution": "Bundler",
     "strict": false,
     "skipLibCheck": true,
-    "baseUrl": ".",
     "paths": {
       "@shared/common": [
         "../../packages/ts/common"

@@ -16,6 +16,7 @@
     "test:coverage": "vitest --coverage"
   },
   "dependencies": {
+    "@ant-design/icons": "^6.2.5",
     "@tanstack/react-query": "^5.96.2",
     "antd": "^5.16.0",
     "axios": "^1.6.0",
