@@ -1,0 +1,7 @@
+{
+    "scripts": {
+        "start:web": "make web-dev",
+        "start:worker": "make worker-dev",
+        "start:api": "make api-dev"
+    }
+}
