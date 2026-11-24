@@ -10,34 +10,32 @@ RUN apk add --no-cache dumb-init
 WORKDIR /app
 
 # Copy package files first for better caching
-COPY apps/web/package*.json ./apps/web/
-COPY packages/ts/common/package*.json ./packages/ts/common/
+COPY apps/web/package.json apps/web/pnpm-lock.yaml ./apps/web/
 
 # Set working directory to web app
 WORKDIR /app/apps/web
 
-# Install dependencies with clean cache
-RUN npm ci --only=production && npm cache clean --force
+# Both the development and build stages use the same dependency set.
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')" && \
+    pnpm install --frozen-lockfile
 
 # Development stage
 FROM base AS development
-RUN npm ci
 WORKDIR /app
 COPY apps/web/ ./apps/web/
 COPY packages/ts/ ./packages/ts/
 WORKDIR /app/apps/web
 EXPOSE 5173
-CMD ["dumb-init", "npm", "run", "dev", "--", "--host"]
+CMD ["dumb-init", "pnpm", "run", "dev", "--host"]
 
 # Build stage  
 FROM base AS build
-RUN npm ci
 WORKDIR /app
 COPY apps/web/ ./apps/web/
 COPY packages/ts/ ./packages/ts/
 COPY contracts/ ./contracts/
 WORKDIR /app/apps/web
-RUN npm run build
+RUN pnpm run build
 
 # Production stage
 FROM nginx:alpine AS production

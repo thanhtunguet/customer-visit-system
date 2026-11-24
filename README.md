@@ -24,6 +24,8 @@ A multi-tenant face recognition system with real-time monitoring, visitor analyt
 
 ### Prerequisites
 
+The web app uses Node.js 24 LTS and the pnpm version pinned in `apps/web/package.json`.
+
 This system requires external services for production-like development on macOS:
 - **PostgreSQL Server** (v13+)
 - **Milvus Vector Database** (v2.3+)
@@ -129,7 +131,8 @@ python app/main.py
 
 # Terminal 3: Web Interface
 cd apps/web
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 #### Or use Make commands:

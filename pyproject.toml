@@ -42,7 +42,7 @@ dependencies = [
 
     # Utilities
     "marshmallow==3.21.3",
-    "structlog==24.4.0",
+    "structlog==25.5.0",
 
     # Face processing
     "Pillow==10.4.0",
@@ -56,7 +56,7 @@ dependencies = [
     "scikit-image==0.22.0",
     "aiortc==1.14.0",
     "av==11.0.0",
-    "websockets==12.0",
+    "websockets==16.0",
 ]
 
 [project.optional-dependencies]

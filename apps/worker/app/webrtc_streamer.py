@@ -26,10 +26,11 @@ from typing import Any, Callable, Dict, Optional
 import cv2
 import httpx
 import numpy as np
-import websockets
 from aiortc import (RTCIceCandidate, RTCPeerConnection, RTCSessionDescription,
                     VideoStreamTrack)
+from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
+from websockets.protocol import State
 
 from .camera_manager import CameraManager
 
@@ -90,7 +91,7 @@ class WebRTCStreamer:
         self.streaming_sessions: Dict[str, int] = {}
 
         # Signaling WebSocket connection
-        self.signaling_websocket: Optional[websockets.WebSocketServerProtocol] = None
+        self.signaling_websocket: Optional[ClientConnection] = None
         self.signaling_url: Optional[str] = None
 
         # Connection state
@@ -140,7 +141,7 @@ class WebRTCStreamer:
             await self._cleanup_session(session_id)
 
         # Close signaling WebSocket
-        if self.signaling_websocket and not self.signaling_websocket.closed:
+        if self.signaling_websocket is not None:
             await self.signaling_websocket.close()
 
         self.is_connected = False
@@ -157,8 +158,9 @@ class WebRTCStreamer:
                     f"Connecting to WebRTC signaling server: {self.signaling_url}"
                 )
 
-                self.signaling_websocket = await websockets.connect(
+                self.signaling_websocket = await connect(
                     self.signaling_url,
+                    proxy=None,
                     ping_interval=30,
                     ping_timeout=10,
                     close_timeout=5,
@@ -209,7 +211,10 @@ class WebRTCStreamer:
         finally:
             self.is_connected = False
             # Attempt reconnection
-            if not self.signaling_websocket or self.signaling_websocket.closed:
+            if (
+                self.signaling_websocket is None
+                or self.signaling_websocket.state is State.CLOSED
+            ):
                 logger.info("Attempting to reconnect to signaling server...")
                 await asyncio.sleep(self.reconnect_delay)
                 await self._connect_signaling()
@@ -487,7 +492,7 @@ class WebRTCStreamer:
         """Send message to signaling server"""
 
         try:
-            if self.signaling_websocket and not self.signaling_websocket.closed:
+            if self.signaling_websocket and self.signaling_websocket.state is State.OPEN:
                 await self.signaling_websocket.send(json.dumps(message))
             else:
                 logger.warning(
