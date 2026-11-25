@@ -35,9 +35,7 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/files/upload-url", response_model=FileUrlResponse)
-async def get_upload_url(
-    request: FileUploadRequest, user: dict = Depends(get_current_user)
-):
+async def get_upload_url(request: FileUploadRequest, user: dict = Depends(get_current_user)):
     """Generate a presigned URL for uploading files to MinIO"""
     try:
         # Validate filename to prevent path traversal
@@ -57,15 +55,11 @@ async def get_upload_url(
 
         return FileUrlResponse(upload_url=upload_url, filename=request.filename)
     except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Failed to generate upload URL: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to generate upload URL: {str(e)}")
 
 
 @router.post("/files/download-url", response_model=FileDownloadResponse)
-async def get_download_url(
-    request: FileDownloadRequest, user: dict = Depends(get_current_user)
-):
+async def get_download_url(request: FileDownloadRequest, user: dict = Depends(get_current_user)):
     """Generate a presigned URL for downloading files from MinIO"""
     try:
         # Validate filename to prevent path traversal
@@ -89,13 +83,9 @@ async def get_download_url(
             bucket=bucket, object_name=object_name, expiry=timedelta(hours=1)
         )
 
-        return FileDownloadResponse(
-            download_url=download_url, filename=request.filename
-        )
+        return FileDownloadResponse(download_url=download_url, filename=request.filename)
     except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Failed to generate download URL: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to generate download URL: {str(e)}")
 
 
 @router.get("/files/{file_path:path}")

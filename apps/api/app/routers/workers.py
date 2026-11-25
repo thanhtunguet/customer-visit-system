@@ -6,8 +6,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Set
 
-from fastapi import (APIRouter, Depends, HTTPException, Request, WebSocket,
-                     WebSocketDisconnect)
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,8 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.database import get_db_session
 from ..core.security import get_current_user
 from ..models.database import Camera, Worker
-from ..services.worker_shutdown_service import (ShutdownSignal,
-                                                worker_shutdown_service)
+from ..services.worker_shutdown_service import ShutdownSignal, worker_shutdown_service
 
 logger = logging.getLogger(__name__)
 
@@ -31,9 +29,7 @@ class WorkerRegistrationRequest(BaseModel):
     worker_name: str = Field(..., description="Human-readable worker name")
     hostname: str = Field(..., description="Worker hostname")
     worker_version: Optional[str] = Field(None, description="Worker version")
-    capabilities: Optional[Dict[str, Any]] = Field(
-        None, description="Worker capabilities"
-    )
+    capabilities: Optional[Dict[str, Any]] = Field(None, description="Worker capabilities")
     site_id: Optional[int] = Field(None, description="Optional site assignment")
     camera_id: Optional[int] = Field(None, description="Optional camera assignment")
 
@@ -45,12 +41,8 @@ class WorkerHeartbeatRequest(BaseModel):
     faces_processed_count: Optional[int] = Field(
         0, description="Number of faces processed since last heartbeat"
     )
-    error_message: Optional[str] = Field(
-        None, description="Error message if status is error"
-    )
-    capabilities: Optional[Dict[str, Any]] = Field(
-        None, description="Updated worker capabilities"
-    )
+    error_message: Optional[str] = Field(None, description="Error message if status is error")
+    capabilities: Optional[Dict[str, Any]] = Field(None, description="Updated worker capabilities")
     current_camera_id: Optional[int] = Field(
         None, description="Camera currently being processed by worker"
     )
@@ -60,9 +52,7 @@ class WorkerShutdownRequest(BaseModel):
     signal: str = Field(
         default="graceful", description="Shutdown signal: graceful, immediate, restart"
     )
-    timeout: int = Field(
-        default=30, description="Timeout in seconds for graceful shutdown"
-    )
+    timeout: int = Field(default=30, description="Timeout in seconds for graceful shutdown")
 
 
 class WorkerShutdownResponse(BaseModel):
@@ -187,18 +177,14 @@ async def broadcast_worker_status_update(worker: Worker, tenant_id: str):
             "total_faces_processed": worker.total_faces_processed,
             "uptime_minutes": calculate_uptime_minutes(worker),
             "registration_time": (
-                worker.registration_time.isoformat()
-                if worker.registration_time
-                else None
+                worker.registration_time.isoformat() if worker.registration_time else None
             ),
             "is_healthy": is_worker_healthy(worker),
         }
 
         # Broadcast update
         await connection_manager.broadcast_worker_update(tenant_id, worker_data)
-        logger.info(
-            f"Broadcasted worker update for {worker.worker_id} to tenant {tenant_id}"
-        )
+        logger.info(f"Broadcasted worker update for {worker.worker_id} to tenant {tenant_id}")
 
     except Exception as e:
         logger.error(f"Error broadcasting worker status update: {e}")
@@ -243,18 +229,14 @@ async def assign_camera_to_worker(
                 Worker.tenant_id == tenant_id,
                 Worker.site_id == site_id,
                 Worker.camera_id.isnot(None),
-                Worker.status.in_(
-                    ["idle", "processing", "online"]
-                ),  # Consider these as active
+                Worker.status.in_(["idle", "processing", "online"]),  # Consider these as active
             )
         )
     )
     active_workers = result.scalars().all()
 
     for worker in active_workers:
-        if (
-            worker.worker_id != worker_id and worker.camera_id
-        ):  # Don't count current worker
+        if worker.worker_id != worker_id and worker.camera_id:  # Don't count current worker
             assigned_camera_ids.add(worker.camera_id)
 
     # Find first available camera
@@ -274,9 +256,7 @@ async def release_worker_camera(db: AsyncSession, worker_id: str):
         db: Database session
         worker_id: Worker ID to release camera from
     """
-    result = await db.execute(
-        select(Worker).where(Worker.worker_id == worker_id)
-    )
+    result = await db.execute(select(Worker).where(Worker.worker_id == worker_id))
     worker = result.scalar_one_or_none()
     if worker:
         worker.camera_id = None
@@ -335,15 +315,11 @@ async def register_worker(
     # Only workers can register themselves
     current_user = UserInfo(**current_user_dict)
     if current_user.role not in ["worker", "system_admin", "tenant_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only workers or admins can register workers"
-        )
+        raise HTTPException(status_code=403, detail="Only workers or admins can register workers")
 
     # Validate site_id is required for camera assignment
     if not registration.site_id:
-        raise HTTPException(
-            status_code=400, detail="site_id is required for worker registration"
-        )
+        raise HTTPException(status_code=400, detail="site_id is required for worker registration")
 
     client_ip = get_client_ip(request)
 
@@ -372,12 +348,8 @@ async def register_worker(
             json.dumps(registration.capabilities) if registration.capabilities else None
         )
         existing_worker.site_id = registration.site_id
-        existing_worker.camera_id = (
-            assigned_camera.camera_id if assigned_camera else None
-        )
-        existing_worker.status = (
-            "idle"  # Start as idle, will become 'processing' when working
-        )
+        existing_worker.camera_id = assigned_camera.camera_id if assigned_camera else None
+        existing_worker.status = "idle"  # Start as idle, will become 'processing' when working
         existing_worker.last_heartbeat = datetime.utcnow()
         existing_worker.registration_time = datetime.utcnow()
         existing_worker.updated_at = datetime.utcnow()
@@ -412,9 +384,7 @@ async def register_worker(
         ip_address=client_ip,
         worker_name=registration.worker_name,
         worker_version=registration.worker_version,
-        capabilities=(
-            json.dumps(registration.capabilities) if registration.capabilities else None
-        ),
+        capabilities=(json.dumps(registration.capabilities) if registration.capabilities else None),
         status="idle",  # Start as idle
         site_id=registration.site_id,
         camera_id=None,  # Will be assigned below
@@ -565,9 +535,7 @@ async def send_heartbeat(
         from ..core.task_manager import create_broadcast_task
 
         create_broadcast_task(
-            connection_manager.broadcast_worker_update(
-                current_user.tenant_id, worker_data
-            ),
+            connection_manager.broadcast_worker_update(current_user.tenant_id, worker_data),
             name="worker_broadcast",
         )
     except Exception as e:
@@ -610,9 +578,7 @@ async def request_camera_assignment(
         raise HTTPException(status_code=404, detail="Worker not found")
 
     if not worker.site_id:
-        raise HTTPException(
-            status_code=400, detail="Worker must be assigned to a site first"
-        )
+        raise HTTPException(status_code=400, detail="Worker must be assigned to a site first")
 
     # Try to assign a camera
     assigned_camera = await assign_camera_to_worker(
@@ -705,12 +671,8 @@ async def list_workers(
 
     # Calculate summary statistics
     total_count = len(worker_responses)
-    online_count = sum(
-        1 for w in worker_responses if w.status == "online" and w.is_healthy
-    )
-    offline_count = sum(
-        1 for w in worker_responses if w.status == "offline" or not w.is_healthy
-    )
+    online_count = sum(1 for w in worker_responses if w.status == "online" and w.is_healthy)
+    offline_count = sum(1 for w in worker_responses if w.status == "offline" or not w.is_healthy)
     error_count = sum(1 for w in worker_responses if w.status == "error")
 
     return WorkersListResponse(
@@ -787,9 +749,7 @@ async def deregister_worker(
 
     # Only admins or workers themselves can deregister
     if current_user.role not in ["system_admin", "tenant_admin", "worker"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins or workers can deregister workers"
-        )
+        raise HTTPException(status_code=403, detail="Only admins or workers can deregister workers")
 
     result = await db.execute(
         select(Worker).where(
@@ -827,9 +787,7 @@ async def deregister_worker(
                     "worker_name": worker.worker_name,
                 }
         except Exception as e:
-            logger.warning(
-                f"Failed to request graceful shutdown for worker {worker_id}: {e}"
-            )
+            logger.warning(f"Failed to request graceful shutdown for worker {worker_id}: {e}")
 
     # Force delete if:
     # 1. force=True parameter
@@ -866,9 +824,7 @@ async def cleanup_stale_workers(
 
     # Only admins can cleanup stale workers
     if current_user.role not in ["system_admin", "tenant_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins can cleanup stale workers"
-        )
+        raise HTTPException(status_code=403, detail="Only admins can cleanup stale workers")
 
     threshold_time = datetime.utcnow() - timedelta(minutes=minutes_threshold)
 
@@ -910,17 +866,13 @@ async def force_worker_cleanup(
 
     # Only system admins can force cleanup
     if current_user.role != "system_admin":
-        raise HTTPException(
-            status_code=403, detail="Only system admins can force worker cleanup"
-        )
+        raise HTTPException(status_code=403, detail="Only system admins can force worker cleanup")
 
     try:
         # Import here to avoid circular imports
         from ..services.worker_monitor_service import worker_monitor_service
 
-        updated_count = await worker_monitor_service.cleanup_stale_workers(
-            minutes_threshold=1
-        )
+        updated_count = await worker_monitor_service.cleanup_stale_workers(minutes_threshold=1)
 
         return {
             "message": f"Force cleaned up {updated_count} stale workers",
@@ -928,9 +880,7 @@ async def force_worker_cleanup(
         }
 
     except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Failed to force cleanup workers: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to force cleanup workers: {str(e)}")
 
 
 @router.post("/workers/{worker_id}/shutdown", response_model=WorkerShutdownResponse)
@@ -990,9 +940,7 @@ async def shutdown_worker(
 
 class WorkerStopSignalRequest(BaseModel):
     worker_id: str = Field(..., description="Worker ID sending stop signal")
-    reason: str = Field(
-        default="shutdown_requested", description="Reason for stop signal"
-    )
+    reason: str = Field(default="shutdown_requested", description="Reason for stop signal")
     timestamp: str = Field(..., description="Timestamp when signal was sent")
 
 
@@ -1052,13 +1000,10 @@ async def receive_worker_stop_signal(
 
         # Also trigger cleanup in camera delegation service
         try:
-            from ..services.camera_delegation_service import \
-                camera_delegation_service
+            from ..services.camera_delegation_service import camera_delegation_service
 
             camera_delegation_service.release_camera_from_worker(worker_id)
-            logger.info(
-                f"✅ Camera {assigned_camera_id} released via delegation service"
-            )
+            logger.info(f"✅ Camera {assigned_camera_id} released via delegation service")
         except Exception as e:
             logger.error(f"❌ Error releasing camera via delegation service: {e}")
 
@@ -1183,9 +1128,7 @@ async def get_shutdown_status(
 
     # Only admins can see shutdown status
     if current_user.role not in ["system_admin", "tenant_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins can view shutdown status"
-        )
+        raise HTTPException(status_code=403, detail="Only admins can view shutdown status")
 
     pending_shutdowns = worker_shutdown_service.get_pending_shutdowns()
 
@@ -1196,9 +1139,7 @@ async def get_shutdown_status(
 
 
 @router.websocket("/workers/ws/{tenant_id}")
-async def websocket_endpoint(
-    websocket: WebSocket, tenant_id: str, token: Optional[str] = None
-):
+async def websocket_endpoint(websocket: WebSocket, tenant_id: str, token: Optional[str] = None):
     """WebSocket endpoint for real-time worker status updates"""
     try:
         await connection_manager.connect(websocket, tenant_id)
@@ -1206,9 +1147,7 @@ async def websocket_endpoint(
         # Send initial worker status
         try:
             async with get_db_session() as db:
-                result = await db.execute(
-                    select(Worker).where(Worker.tenant_id == tenant_id)
-                )
+                result = await db.execute(select(Worker).where(Worker.tenant_id == tenant_id))
                 workers = result.scalars().all()
 
             initial_data = []
@@ -1233,9 +1172,7 @@ async def websocket_endpoint(
                         "site_id": worker.site_id,
                         "camera_id": worker.camera_id,
                         "last_heartbeat": (
-                            worker.last_heartbeat.isoformat()
-                            if worker.last_heartbeat
-                            else None
+                            worker.last_heartbeat.isoformat() if worker.last_heartbeat else None
                         ),
                         "last_error": worker.last_error,
                         "error_count": worker.error_count,

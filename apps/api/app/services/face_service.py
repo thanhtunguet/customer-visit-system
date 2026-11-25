@@ -8,9 +8,10 @@ import uuid
 from datetime import datetime
 from typing import Dict, List, Optional
 
-from common.models import FaceDetectedEvent
 from sqlalchemy import and_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from common.models import FaceDetectedEvent
 
 from ..core.config import settings
 from ..core.milvus_client import milvus_client
@@ -37,9 +38,7 @@ class FaceMatchingService:
         self.recent_assignments: dict[tuple[str, int], tuple[int, float, float]] = {}
         # pending clusters keyed by coarse hash of embedding
         # pending[(tenant_id, site_id, camera_id, key)] = [(ts, embedding)]
-        self.pending: dict[
-            tuple[str, int, int, str], list[tuple[float, list[float]]]
-        ] = {}
+        self.pending: dict[tuple[str, int, int, str], list[tuple[float, list[float]]]] = {}
         # Align pending window with (extended) hysteresis for stability
         self.pending_window_secs = max(self.temporal_hysteresis_secs, 5.0)
 
@@ -116,9 +115,7 @@ class FaceMatchingService:
             f"🔍 Thresholds: search={search_threshold:.3f}, merge={self.merge_distance_thr:.3f}, "
             f"margin={self.merge_margin:.3f}, min_conf={self.min_confidence_score:.2f}"
         )
-        logger.info(
-            f"🔍 Searching Milvus for similar faces (limit={self.max_search_results})"
-        )
+        logger.info(f"🔍 Searching Milvus for similar faces (limit={self.max_search_results})")
         similar_faces = await milvus_client.search_similar_faces(
             tenant_id=tenant_id,
             embedding=event.embedding,
@@ -140,19 +137,14 @@ class FaceMatchingService:
             best_match = similar_faces[0]
             best_sim = float(best_match.get("similarity", 0.0))
             second_sim = (
-                float(similar_faces[1].get("similarity", 0.0))
-                if len(similar_faces) > 1
-                else 0.0
+                float(similar_faces[1].get("similarity", 0.0)) if len(similar_faces) > 1 else 0.0
             )
             logger.info(
                 f"🔍 Best match: {best_match['person_type']} {best_match['person_id']} sim={best_sim:.3f} (second={second_sim:.3f})"
             )
 
             # Merge-on-recognition: strong match
-            if (
-                best_match["person_type"] == "customer"
-                and best_sim >= self.merge_distance_thr
-            ):
+            if best_match["person_type"] == "customer" and best_sim >= self.merge_distance_thr:
                 person_id = best_match["person_id"]
                 person_type = "customer"
                 similarity = best_sim
@@ -168,9 +160,7 @@ class FaceMatchingService:
                 person_type = "customer"
                 similarity = best_sim
                 match_type = "known"
-                logger.info(
-                    f"🟢 Margin-based assignment to existing customer {person_id}"
-                )
+                logger.info(f"🟢 Margin-based assignment to existing customer {person_id}")
             else:
                 # Temporal hysteresis: prefer last identity for this camera if close
                 cache_key = (str(tenant_id), int(event.camera_id))
@@ -179,9 +169,7 @@ class FaceMatchingService:
                 if last:
                     last_person_id, last_ts, last_sim = last
                     # Accept slightly-below-threshold matches within hysteresis window to avoid fragmenting identities
-                    soft_thr = max(
-                        0.70, self.embedding_distance_thr - self.merge_margin
-                    )
+                    soft_thr = max(0.70, self.embedding_distance_thr - self.merge_margin)
                     if (
                         (now_ts - last_ts) <= self.temporal_hysteresis_secs
                         and best_match["person_type"] == "customer"
@@ -313,9 +301,7 @@ class FaceMatchingService:
 
         return result
 
-    async def _create_new_customer(
-        self, db_session: AsyncSession, tenant_id: int
-    ) -> int:
+    async def _create_new_customer(self, db_session: AsyncSession, tenant_id: int) -> int:
         """Create a new customer record and return the auto-generated customer_id"""
         customer = Customer(
             tenant_id=tenant_id,
@@ -324,9 +310,7 @@ class FaceMatchingService:
         )
         db_session.add(customer)
         await db_session.flush()  # This will populate the customer_id but not commit
-        logger.info(
-            f"Created new customer record (not yet committed): {customer.customer_id}"
-        )
+        logger.info(f"Created new customer record (not yet committed): {customer.customer_id}")
         return customer.customer_id
 
     async def _create_visit_record(
@@ -343,9 +327,7 @@ class FaceMatchingService:
 
         visit_merge_window = timedelta(minutes=30)  # 30-minute merge window
         current_time = (
-            event.timestamp.replace(tzinfo=None)
-            if event.timestamp.tzinfo
-            else event.timestamp
+            event.timestamp.replace(tzinfo=None) if event.timestamp.tzinfo else event.timestamp
         )
 
         # Convert snapshot_url to string if present
@@ -357,9 +339,7 @@ class FaceMatchingService:
         # Prefer manual uploaded crop when available (manual import flow)
         if hasattr(event, "_manual_face_data") and person_type == "customer":
             face_image_bytes = event._manual_face_data
-            logger.debug(
-                f"Using manual upload face data: {len(face_image_bytes)} bytes"
-            )
+            logger.debug(f"Using manual upload face data: {len(face_image_bytes)} bytes")
         elif event.snapshot_url and person_type == "customer":
             # Try to download actual face crop from worker-provided snapshot
             try:
@@ -369,9 +349,7 @@ class FaceMatchingService:
                     face_image_bytes = await minio_client.download_file(
                         "faces-raw", event.snapshot_url
                     )
-                    logger.debug(
-                        f"Downloaded face image: {len(face_image_bytes)} bytes"
-                    )
+                    logger.debug(f"Downloaded face image: {len(face_image_bytes)} bytes")
             except Exception as e:
                 logger.warning(f"Failed to download face image: {e}")
 
@@ -397,9 +375,7 @@ class FaceMatchingService:
                 image_path = f"visits-faces/{object_name}"
                 logger.info(f"✅ Uploaded visit face snapshot: {image_path}")
             except Exception as e:
-                logger.warning(
-                    f"Failed to upload visit face snapshot, will try fallback: {e}"
-                )
+                logger.warning(f"Failed to upload visit face snapshot, will try fallback: {e}")
 
         # If still no snapshot URL, try to generate a fallback cropped face image from bbox
         logger.info(
@@ -426,12 +402,8 @@ class FaceMatchingService:
                     )
 
                     if image_path:
-                        logger.info(
-                            f"✅ Generated fallback face crop for visit: {image_path}"
-                        )
-                        face_image_bytes = (
-                            face_crop_bytes  # Use for customer gallery too
-                        )
+                        logger.info(f"✅ Generated fallback face crop for visit: {image_path}")
+                        face_image_bytes = face_crop_bytes  # Use for customer gallery too
                     else:
                         logger.warning("❌ Failed to upload generated face crop")
 
@@ -463,9 +435,7 @@ class FaceMatchingService:
 
         if existing_visit:
             # Update existing visit session
-            duration_seconds = int(
-                (current_time - existing_visit.first_seen).total_seconds()
-            )
+            duration_seconds = int((current_time - existing_visit.first_seen).total_seconds())
 
             # Update fields
             existing_visit.last_seen = current_time
@@ -478,9 +448,7 @@ class FaceMatchingService:
             # Update confidence score if this detection is better
             if confidence_score > (existing_visit.highest_confidence or 0):
                 existing_visit.highest_confidence = confidence_score
-                existing_visit.confidence_score = (
-                    confidence_score  # Update main confidence too
-                )
+                existing_visit.confidence_score = confidence_score  # Update main confidence too
 
             # Update image path if this detection has an image and previous didn't, or if confidence is higher
             if image_path and (
@@ -513,9 +481,7 @@ class FaceMatchingService:
                     )
                 except Exception as e:
                     # Don't let face gallery errors break the main transaction
-                    logger.warning(
-                        f"Failed to save customer face image, continuing: {e}"
-                    )
+                    logger.warning(f"Failed to save customer face image, continuing: {e}")
 
             logger.info(
                 f"Updated existing visit session {existing_visit.visit_session_id}: "
@@ -572,9 +538,7 @@ class FaceMatchingService:
                     )
                 except Exception as e:
                     # Don't let face gallery errors break the main transaction
-                    logger.warning(
-                        f"Failed to save customer face image, continuing: {e}"
-                    )
+                    logger.warning(f"Failed to save customer face image, continuing: {e}")
 
             logger.info(
                 f"Created new visit session {session_id} for person {person_id}, image_path={'Yes' if image_path else 'No'}"
@@ -698,9 +662,7 @@ class FaceMatchingService:
 
         try:
             # Get all customer IDs for this tenant
-            customer_query = select(Customer.customer_id).where(
-                Customer.tenant_id == tenant_id
-            )
+            customer_query = select(Customer.customer_id).where(Customer.tenant_id == tenant_id)
             result = await db_session.execute(customer_query)
             customer_ids = [row[0] for row in result.scalars().all()]
 
@@ -779,9 +741,7 @@ class StaffService:
         if update_existing:
             # Update existing staff record
             result = await db_session.execute(
-                select(Staff).where(
-                    and_(Staff.tenant_id == tenant_id, Staff.staff_id == staff_id)
-                )
+                select(Staff).where(and_(Staff.tenant_id == tenant_id, Staff.staff_id == staff_id))
             )
             staff = result.scalar_one()
             staff.face_embedding = json.dumps(face_embedding)
@@ -818,9 +778,7 @@ class StaffService:
             {
                 "staff_id": staff.staff_id,
                 "name": staff.name,
-                "embedding": (
-                    json.loads(staff.face_embedding) if staff.face_embedding else []
-                ),
+                "embedding": (json.loads(staff.face_embedding) if staff.face_embedding else []),
             }
             for staff in staff_members
             if staff.face_embedding

@@ -5,11 +5,11 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from common.enums.worker import WorkerStatus
-from fastapi import (APIRouter, Depends, HTTPException, Request, WebSocket,
-                     WebSocketDisconnect)
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from common.enums.worker import WorkerStatus
 
 from ..core.database import get_db_session
 from ..core.security import get_current_user, verify_jwt
@@ -25,15 +25,11 @@ class UserInfo(BaseModel):
 
 
 class WorkerRegistrationRequest(BaseModel):
-    worker_id: Optional[str] = Field(
-        None, description="Persistent worker ID for reconnection"
-    )
+    worker_id: Optional[str] = Field(None, description="Persistent worker ID for reconnection")
     worker_name: str = Field(..., description="Human-readable worker name")
     hostname: str = Field(..., description="Worker hostname")
     worker_version: Optional[str] = Field(None, description="Worker version")
-    capabilities: Optional[Dict[str, Any]] = Field(
-        None, description="Worker capabilities"
-    )
+    capabilities: Optional[Dict[str, Any]] = Field(None, description="Worker capabilities")
     site_id: Optional[int] = Field(None, description="Optional site assignment")
     camera_id: Optional[int] = Field(None, description="Optional camera assignment")
     is_reconnection: Optional[bool] = Field(
@@ -48,18 +44,12 @@ class WorkerHeartbeatRequest(BaseModel):
     faces_processed_count: Optional[int] = Field(
         0, description="Number of faces processed since last heartbeat"
     )
-    error_message: Optional[str] = Field(
-        None, description="Error message if status is error"
-    )
-    capabilities: Optional[Dict[str, Any]] = Field(
-        None, description="Updated worker capabilities"
-    )
+    error_message: Optional[str] = Field(None, description="Error message if status is error")
+    capabilities: Optional[Dict[str, Any]] = Field(None, description="Updated worker capabilities")
     current_camera_id: Optional[int] = Field(
         None, description="Camera currently being processed by worker"
     )
-    assigned_camera_id: Optional[int] = Field(
-        None, description="Camera assigned to worker"
-    )
+    assigned_camera_id: Optional[int] = Field(None, description="Camera assigned to worker")
     active_camera_streams: Optional[List[str]] = Field(
         None, description="List of actively streaming camera IDs"
     )
@@ -117,9 +107,7 @@ class WorkerConnectionManager:
 
     async def connect(self, websocket: WebSocket, tenant_id: str):
         try:
-            logger.info(
-                f"Attempting to accept WebSocket connection for tenant {tenant_id}"
-            )
+            logger.info(f"Attempting to accept WebSocket connection for tenant {tenant_id}")
             await websocket.accept()
             logger.info(f"WebSocket accepted for tenant {tenant_id}")
 
@@ -205,9 +193,7 @@ async def register_worker(
     # Only workers can register themselves
     current_user = UserInfo(**current_user_dict)
     if current_user.role not in ["worker", "system_admin", "tenant_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only workers or admins can register workers"
-        )
+        raise HTTPException(status_code=403, detail="Only workers or admins can register workers")
 
     client_ip = get_client_ip(request)
 
@@ -220,9 +206,7 @@ async def register_worker(
         # Check if worker with this ID already exists and update it
         existing_worker = worker_registry.get_worker(registration.worker_id)
         if existing_worker:
-            logger.info(
-                f"Updating existing worker {registration.worker_id} for reconnection"
-            )
+            logger.info(f"Updating existing worker {registration.worker_id} for reconnection")
             # Update existing worker info
             existing_worker.hostname = registration.hostname
             existing_worker.ip_address = client_ip
@@ -304,9 +288,7 @@ async def send_heartbeat(
 
     # Verify worker belongs to current tenant
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     return {
         "message": "Heartbeat received successfully",
@@ -397,9 +379,7 @@ async def get_worker_status(
 
     # Verify worker belongs to current tenant
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     return WorkerStatusResponse(
         worker_id=worker.worker_id,
@@ -433,9 +413,7 @@ async def deregister_worker(
 
     # Only admins or workers themselves can deregister
     if current_user.role not in ["system_admin", "tenant_admin", "worker"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins or workers can deregister workers"
-        )
+        raise HTTPException(status_code=403, detail="Only admins or workers can deregister workers")
 
     worker = worker_registry.get_worker(worker_id)
 
@@ -444,9 +422,7 @@ async def deregister_worker(
 
     # Verify worker belongs to current tenant
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     # Remove worker
     success = await worker_registry.remove_worker(worker_id)
@@ -471,9 +447,7 @@ async def cleanup_stale_workers(
 
     # Only admins can cleanup stale workers
     if current_user.role not in ["system_admin", "tenant_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins can cleanup stale workers"
-        )
+        raise HTTPException(status_code=403, detail="Only admins can cleanup stale workers")
 
     removed_count = await worker_registry.cleanup_stale_workers(ttl_seconds=ttl_seconds)
 
@@ -501,9 +475,7 @@ async def get_worker_stats(
 
 
 @router.websocket("/workers/ws/{tenant_id}")
-async def websocket_endpoint(
-    websocket: WebSocket, tenant_id: str, token: Optional[str] = None
-):
+async def websocket_endpoint(websocket: WebSocket, tenant_id: str, token: Optional[str] = None):
     """WebSocket endpoint for real-time worker status updates"""
     logger.info(
         f"WebSocket connection attempt for tenant: {tenant_id}, token provided: {token is not None}"
@@ -523,9 +495,7 @@ async def websocket_endpoint(
                     await websocket.close(code=1008, reason="Invalid tenant")
                     return
 
-                logger.info(
-                    f"WebSocket authentication successful for tenant {tenant_id}"
-                )
+                logger.info(f"WebSocket authentication successful for tenant {tenant_id}")
             except Exception as auth_error:
                 logger.warning(f"WebSocket authentication failed: {auth_error}")
                 await websocket.close(code=1008, reason="Authentication failed")
@@ -539,9 +509,7 @@ async def websocket_endpoint(
 
         # Send initial worker status
         try:
-            workers = worker_registry.list_workers(
-                tenant_id=tenant_id, include_offline=True
-            )
+            workers = worker_registry.list_workers(tenant_id=tenant_id, include_offline=True)
             initial_data = [worker.to_dict() for worker in workers]
 
             logger.info(
@@ -556,14 +524,10 @@ async def websocket_endpoint(
                 }
             )
 
-            logger.info(
-                f"Successfully sent initial data to WebSocket for tenant {tenant_id}"
-            )
+            logger.info(f"Successfully sent initial data to WebSocket for tenant {tenant_id}")
 
         except Exception as e:
-            logger.error(
-                f"Error sending initial data to WebSocket for tenant {tenant_id}: {e}"
-            )
+            logger.error(f"Error sending initial data to WebSocket for tenant {tenant_id}: {e}")
             raise
 
         # Keep connection alive
@@ -578,9 +542,7 @@ async def websocket_endpoint(
                 try:
                     await websocket.send_json({"type": "ping"})
                 except Exception as ping_error:
-                    logger.error(
-                        f"Failed to send ping to tenant {tenant_id}: {ping_error}"
-                    )
+                    logger.error(f"Failed to send ping to tenant {tenant_id}: {ping_error}")
                     break
             except WebSocketDisconnect:
                 break

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Create API key for worker authentication"""
+
 import asyncio
 import hashlib
 import os

@@ -75,9 +75,7 @@ class RegisterMessage(BaseMessage):
     site_id: int
     version: str
     labels: Optional[Dict[str, str]] = None
-    capacity: Optional[Dict[str, Any]] = Field(
-        default={"slots": 1, "cpu": 0, "gpu": 0, "mem": 0}
-    )
+    capacity: Optional[Dict[str, Any]] = Field(default={"slots": 1, "cpu": 0, "gpu": 0, "mem": 0})
 
 
 class LeaseRenewal(BaseModel):

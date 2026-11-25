@@ -56,9 +56,7 @@ class YuNetDetector(FaceDetector):
                 )
             else:
                 # Fallback to OpenCV Haar Cascades
-                cascade_path = (
-                    cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-                )
+                cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
                 self.detector = cv2.CascadeClassifier(cascade_path)
                 logger.info("Using Haar Cascade fallback detector")
         except Exception as e:
@@ -98,11 +96,7 @@ class YuNetDetector(FaceDetector):
 
             else:
                 # Haar Cascade fallback
-                gray = (
-                    cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-                    if len(image.shape) == 3
-                    else image
-                )
+                gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image
                 faces = self.detector.detectMultiScale(gray, 1.1, 5, minSize=(30, 30))
 
                 results = []

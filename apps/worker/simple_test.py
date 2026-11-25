@@ -102,9 +102,7 @@ def test_worker_modules():
             print(f"✅ Mock embedder created: {type(mock_embedder).__name__}")
 
             insightface_embedder = create_embedder("insightface")
-            print(
-                f"✅ InsightFace embedder created: {type(insightface_embedder).__name__}"
-            )
+            print(f"✅ InsightFace embedder created: {type(insightface_embedder).__name__}")
         except ImportError:
             print("⚠️ Could not import create_embedder")
 

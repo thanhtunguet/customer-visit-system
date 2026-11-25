@@ -30,9 +30,7 @@ async def test_ingest_face(async_client: AsyncClient):
         "person_type": "customer",
     }
 
-    with patch.object(
-        face_service, "process_face_event_with_image", return_value=mock_result
-    ):
+    with patch.object(face_service, "process_face_event_with_image", return_value=mock_result):
         r = await async_client.post(
             "/v1/events/face",
             data={"event_data": json.dumps(evt)},

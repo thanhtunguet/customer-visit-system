@@ -36,9 +36,7 @@ class CameraProxyService:
         worker_id = camera_delegation_service.get_camera_worker(camera_id)
         if not worker_id:
             # No worker assigned yet - try to find an available worker and assign camera
-            logger.info(
-                f"No worker assigned to camera {camera_id}, attempting auto-assignment"
-            )
+            logger.info(f"No worker assigned to camera {camera_id}, attempting auto-assignment")
 
             # Get available workers (basic check - could be improved)
             available_workers = []
@@ -61,9 +59,7 @@ class CameraProxyService:
             # Try to assign camera to first available worker
             # In a production system, this would be more sophisticated
             worker_id = available_workers[0].worker_id
-            logger.info(
-                f"Attempting to assign camera {camera_id} to worker {worker_id}"
-            )
+            logger.info(f"Attempting to assign camera {camera_id} to worker {worker_id}")
 
             # Update in-memory assignment (simplified)
             camera_delegation_service.assignments[camera_id] = worker_id
@@ -230,19 +226,13 @@ class CameraProxyService:
             "worker_healthy": worker.is_healthy,
             "source": "heartbeat",
             "total_active_streams": (
-                worker.capabilities.get("total_active_streams", 0)
-                if worker.capabilities
-                else 0
+                worker.capabilities.get("total_active_streams", 0) if worker.capabilities else 0
             ),
             "total_active_processing": (
-                worker.capabilities.get("total_active_processing", 0)
-                if worker.capabilities
-                else 0
+                worker.capabilities.get("total_active_processing", 0) if worker.capabilities else 0
             ),
             "streaming_status_updated": (
-                worker.capabilities.get("streaming_status_updated")
-                if worker.capabilities
-                else None
+                worker.capabilities.get("streaming_status_updated") if worker.capabilities else None
             ),
             "processing_status_updated": (
                 worker.capabilities.get("processing_status_updated")
@@ -274,9 +264,7 @@ class CameraProxyService:
             # Get site_id for this camera using the correct database access pattern
             async with db.get_session() as db_session:
                 result = await db_session.execute(
-                    select(Camera.site_id, Camera.tenant_id).where(
-                        Camera.camera_id == camera_id
-                    )
+                    select(Camera.site_id, Camera.tenant_id).where(Camera.camera_id == camera_id)
                 )
                 camera_info = result.first()
 

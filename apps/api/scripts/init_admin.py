@@ -41,15 +41,11 @@ def create_admin_user(
     try:
         # Check if user already exists
         existing_user = (
-            session.query(User)
-            .filter((User.username == username) | (User.email == email))
-            .first()
+            session.query(User).filter((User.username == username) | (User.email == email)).first()
         )
 
         if existing_user:
-            print(
-                f"❌ User with username '{username}' or email '{email}' already exists!"
-            )
+            print(f"❌ User with username '{username}' or email '{email}' already exists!")
             print(f"   Existing user: {existing_user.username} ({existing_user.email})")
             return False
 
@@ -157,9 +153,7 @@ def main():
     create_parser.add_argument(
         "--first-name", default="System", help="First name (default: System)"
     )
-    create_parser.add_argument(
-        "--last-name", default="Admin", help="Last name (default: Admin)"
-    )
+    create_parser.add_argument("--last-name", default="Admin", help="Last name (default: Admin)")
 
     # Reset password command
     reset_parser = subparsers.add_parser("reset-password", help="Reset user password")

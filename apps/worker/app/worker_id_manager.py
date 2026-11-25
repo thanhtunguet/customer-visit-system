@@ -22,9 +22,7 @@ class WorkerIDManager:
         self.data_dir.mkdir(exist_ok=True)
         self.hostname = socket.gethostname()
 
-    def get_or_create_worker_id(
-        self, tenant_id: str, site_id: Optional[str] = None
-    ) -> str:
+    def get_or_create_worker_id(self, tenant_id: str, site_id: Optional[str] = None) -> str:
         """
         Get worker ID with fallback chain:
         1. Environment variable WORKER_ID
@@ -50,18 +48,14 @@ class WorkerIDManager:
                 worker_id = dotenv_worker_id.strip()
                 logger.info(f"Using WORKER_ID from .env file: {worker_id}")
                 # Save to worker-specific storage to avoid collisions
-                self._save_worker_id(
-                    worker_id, tenant_id, site_id, worker_id_suffix=worker_id
-                )
+                self._save_worker_id(worker_id, tenant_id, site_id, worker_id_suffix=worker_id)
                 return worker_id
 
             # 3. Try to load existing worker ID from persistent storage (third priority)
             # Only use default storage when no explicit WORKER_ID is set
             existing_id = self._load_worker_id(tenant_id, site_id)
             if existing_id:
-                logger.info(
-                    f"Loaded existing worker ID from persistent storage: {existing_id}"
-                )
+                logger.info(f"Loaded existing worker ID from persistent storage: {existing_id}")
                 return existing_id
 
             # 4. Create new worker ID as fallback (lowest priority)
@@ -75,9 +69,7 @@ class WorkerIDManager:
             # Fallback to generating a new ID
             return self._generate_worker_id()
 
-    def _get_worker_id_file(
-        self, tenant_id: str, worker_id_suffix: Optional[str] = None
-    ) -> Path:
+    def _get_worker_id_file(self, tenant_id: str, worker_id_suffix: Optional[str] = None) -> Path:
         """Get the worker ID file path for a specific tenant and optional worker ID"""
         # Use tenant-specific filename to avoid conflicts
         safe_tenant_id = tenant_id.replace("/", "_").replace("\\", "_")
@@ -87,9 +79,7 @@ class WorkerIDManager:
             safe_worker_suffix = (
                 worker_id_suffix.replace("/", "_").replace("\\", "_").replace(":", "_")
             )
-            return (
-                self.data_dir / f"worker_id_{safe_tenant_id}_{safe_worker_suffix}.json"
-            )
+            return self.data_dir / f"worker_id_{safe_tenant_id}_{safe_worker_suffix}.json"
         else:
             # Use default filename for auto-generated worker IDs
             return self.data_dir / f"worker_id_{safe_tenant_id}.json"
@@ -113,23 +103,15 @@ class WorkerIDManager:
                         with open(env_file, "r") as f:
                             for line in f:
                                 line = line.strip()
-                                if line.startswith(
-                                    "WORKER_ID="
-                                ) and not line.startswith("#"):
+                                if line.startswith("WORKER_ID=") and not line.startswith("#"):
                                     worker_id = line.split("=", 1)[1].strip()
                                     # Remove quotes if present
-                                    if (
-                                        worker_id.startswith('"')
-                                        and worker_id.endswith('"')
-                                    ) or (
-                                        worker_id.startswith("'")
-                                        and worker_id.endswith("'")
+                                    if (worker_id.startswith('"') and worker_id.endswith('"')) or (
+                                        worker_id.startswith("'") and worker_id.endswith("'")
                                     ):
                                         worker_id = worker_id[1:-1]
                                     if worker_id:
-                                        logger.debug(
-                                            f"Found WORKER_ID in {env_file}: {worker_id}"
-                                        )
+                                        logger.debug(f"Found WORKER_ID in {env_file}: {worker_id}")
                                         return worker_id
                     except (OSError, IOError) as e:
                         logger.debug(f"Could not read .env file {env_file}: {e}")
@@ -158,18 +140,11 @@ class WorkerIDManager:
                 data = json.load(f)
 
             # Validate the stored data matches current context
-            if (
-                data.get("hostname") == self.hostname
-                and data.get("tenant_id") == tenant_id
-            ):
+            if data.get("hostname") == self.hostname and data.get("tenant_id") == tenant_id:
 
                 # Optional site_id validation (if specified)
                 stored_site_id = data.get("site_id")
-                if (
-                    site_id is None
-                    or stored_site_id is None
-                    or stored_site_id == site_id
-                ):
+                if site_id is None or stored_site_id is None or stored_site_id == site_id:
                     worker_id = data.get("worker_id")
                     if worker_id:
                         logger.debug(
@@ -213,9 +188,7 @@ class WorkerIDManager:
         except OSError as e:
             logger.error(f"Failed to save worker ID file: {e}")
 
-    def update_last_used(
-        self, worker_id: str, tenant_id: str, site_id: Optional[str] = None
-    ):
+    def update_last_used(self, worker_id: str, tenant_id: str, site_id: Optional[str] = None):
         """Update the last used timestamp for the worker ID"""
         # Try to find the worker ID file - check both worker-specific and default locations
         worker_id_files = []
@@ -242,15 +215,11 @@ class WorkerIDManager:
                     with open(worker_id_file, "w") as f:
                         json.dump(data, f, indent=2)
 
-                    logger.debug(
-                        f"Updated last used timestamp for worker ID {worker_id}"
-                    )
+                    logger.debug(f"Updated last used timestamp for worker ID {worker_id}")
                     return  # Successfully updated, exit
 
             except (json.JSONDecodeError, OSError) as e:
-                logger.debug(
-                    f"Failed to update last used timestamp in {worker_id_file}: {e}"
-                )
+                logger.debug(f"Failed to update last used timestamp in {worker_id_file}: {e}")
                 continue
 
     def clear_worker_id(self, tenant_id: Optional[str] = None):

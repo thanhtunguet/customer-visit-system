@@ -14,9 +14,21 @@ from .core.middleware import tenant_context_middleware
 from .core.milvus_client import milvus_client
 from .core.minio_client import minio_client
 from .core.task_manager import task_manager
-from .routers import (auth, cameras, customers, events, files, health, jobs,
-                      lease_management, sites, staff, tenants,
-                      webrtc_signaling, workers_consolidated)
+from .routers import (
+    auth,
+    cameras,
+    customers,
+    events,
+    files,
+    health,
+    jobs,
+    lease_management,
+    sites,
+    staff,
+    tenants,
+    webrtc_signaling,
+    workers_consolidated,
+)
 from .services.camera_delegation_service import camera_delegation_service
 from .services.worker_command_service import worker_command_service
 from .services.worker_monitor_service import worker_monitor_service
@@ -35,9 +47,7 @@ OPENAPI_PUBLIC_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
         ("get", "/v1/health/face-processing"),
     }
 )
-_OPENAPI_HTTP_METHODS = frozenset(
-    {"get", "post", "put", "patch", "delete", "head", "options"}
-)
+_OPENAPI_HTTP_METHODS = frozenset({"get", "post", "put", "patch", "delete", "head", "options"})
 
 
 # Application lifespan management
@@ -122,6 +132,7 @@ async def lifespan(app: FastAPI):
             await task_manager.stop()
             await worker_monitor_service.stop()
             from .services.assignment_service import assignment_service
+
             await assignment_service.stop()
             await worker_registry.stop()
             await worker_command_service.stop()

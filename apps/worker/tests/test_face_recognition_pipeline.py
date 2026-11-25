@@ -10,8 +10,26 @@ import httpx
 import numpy as np
 import pytest
 
-from apps.worker.app.main import (FaceDetectedEvent, FaceRecognitionWorker,
-                                  WorkerConfig)
+from apps.worker.app.main import FaceDetectedEvent, FaceRecognitionWorker, WorkerConfig
+from apps.worker.app.webrtc_streamer import WebRTCStreamer
+from apps.worker.app.worker_client import WorkerClient
+
+
+@pytest.fixture(autouse=True)
+def mock_worker_registration_and_signaling():
+    async def initialize_worker(client):
+        client.worker_id = "worker-test"
+        client.assigned_camera_id = 1
+        client.access_token = "test-token"
+        client.http_client = AsyncMock()
+        response = MagicMock()
+        response.json.return_value = {"assigned_camera_id": 1}
+        response.raise_for_status = MagicMock()
+        client.http_client.post.return_value = response
+
+    with patch.object(WorkerClient, "initialize", new=initialize_worker):
+        with patch.object(WebRTCStreamer, "initialize", new=AsyncMock()):
+            yield
 
 
 @pytest.fixture
@@ -120,7 +138,8 @@ async def test_staff_matching(worker):
 async def test_staff_no_match(worker):
     """Test when embedding doesn't match any staff"""
     # Create a different embedding
-    test_embedding = [0.9] * 512  # Different from staff embeddings
+    test_embedding = [0.0] * 512
+    test_embedding[0] = 1.0  # Orthogonal to the positive staff embedding
 
     is_staff, staff_id = worker._is_staff_match(test_embedding)
 
@@ -155,7 +174,7 @@ async def test_face_event_creation_and_sending(worker, mock_frame):
 
     # Check the call arguments
     call_args = worker.http_client.post.call_args
-    assert "/v1/events/face" in call_args[1]["json"]["tenant_id"]
+    assert call_args[0][0].endswith("/v1/events/face")
 
 
 @pytest.mark.asyncio
@@ -295,6 +314,7 @@ def test_face_detected_event_serialization():
         bbox=[0, 0, 100, 100],
         is_staff_local=True,
         staff_id="staff-123",
+        confidence=0.95,
     )
 
     # Should serialize to JSON without errors

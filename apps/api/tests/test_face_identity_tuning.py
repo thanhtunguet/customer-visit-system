@@ -1,9 +1,9 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from common.models import FaceDetectedEvent
 
 from apps.api.app.services.face_service import face_service
+from common.models import FaceDetectedEvent
 
 
 @pytest.mark.asyncio
@@ -16,7 +16,7 @@ async def test_low_quality_rejected(monkeypatch):
         camera_id=1,
         timestamp=__import__("datetime").datetime.utcnow(),
         embedding=[0.0] * 512,
-        bbox=[0, 0, 10, 10],
+        bbox=[0, 0, 100, 100],
         confidence=0.5,
         snapshot_url=None,
         is_staff_local=False,
@@ -45,7 +45,7 @@ async def test_prefers_known_with_soft_threshold_and_margin(monkeypatch):
         camera_id=1,
         timestamp=__import__("datetime").datetime.utcnow(),
         embedding=[0.01] * 512,
-        bbox=[0, 0, 10, 10],
+        bbox=[0, 0, 100, 100],
         confidence=0.99,
         snapshot_url=None,
         is_staff_local=False,
@@ -65,6 +65,8 @@ async def test_prefers_known_with_soft_threshold_and_margin(monkeypatch):
             new=AsyncMock(return_value="ok"),
         ):
             db_session = AsyncMock()
-            res = await face_service.process_face_event(evt, db_session, tenant_id="t1")
+            with patch.object(face_service, "_create_visit_record", new=AsyncMock(return_value=1)):
+                with patch.object(face_service, "_update_customer_last_seen", new=AsyncMock()):
+                    res = await face_service.process_face_event(evt, db_session, tenant_id="t1")
             assert res["match"] == "known"
             assert res["person_id"] == 42

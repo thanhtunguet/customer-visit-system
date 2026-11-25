@@ -77,13 +77,9 @@ class WorkerFSM:
             WorkerState.STOPPED: [],  # Terminal state
         }
 
-        logger.info(
-            f"WorkerFSM initialized for {worker_id} in state {self.state.value}"
-        )
+        logger.info(f"WorkerFSM initialized for {worker_id} in state {self.state.value}")
 
-    def transition_to(
-        self, new_state: WorkerState, reason: Optional[str] = None
-    ) -> bool:
+    def transition_to(self, new_state: WorkerState, reason: Optional[str] = None) -> bool:
         """
         Transition to a new state with validation
 
@@ -98,9 +94,7 @@ class WorkerFSM:
             FSMTransitionError: If transition is invalid
         """
         if new_state not in self.valid_transitions[self.state]:
-            error_msg = (
-                f"Invalid transition from {self.state.value} to {new_state.value}"
-            )
+            error_msg = f"Invalid transition from {self.state.value} to {new_state.value}"
             logger.error(f"FSM {self.worker_id}: {error_msg}")
             raise FSMTransitionError(error_msg)
 
@@ -175,9 +169,7 @@ class WorkerFSM:
     def on_start_camera(self, camera_id: str):
         """Handle START camera command"""
         if not self.can_start_camera():
-            logger.warning(
-                f"FSM {self.worker_id}: Cannot start camera in state {self.state.value}"
-            )
+            logger.warning(f"FSM {self.worker_id}: Cannot start camera in state {self.state.value}")
             return False
 
         self.camera_id = camera_id
@@ -199,9 +191,7 @@ class WorkerFSM:
     def on_pipeline_ready(self):
         """Handle pipeline ready event"""
         if self.state == WorkerState.RUNNING:
-            logger.info(
-                f"FSM {self.worker_id}: Pipeline ready for camera {self.camera_id}"
-            )
+            logger.info(f"FSM {self.worker_id}: Pipeline ready for camera {self.camera_id}")
             # Could emit pipeline_ready event here
             return True
         return False
@@ -306,9 +296,7 @@ class PipelineSupervisor:
 
     def start_pipeline(self, camera_id: str):
         """Start camera pipeline"""
-        logger.info(
-            f"Pipeline {self.worker_id}: Starting pipeline for camera {camera_id}"
-        )
+        logger.info(f"Pipeline {self.worker_id}: Starting pipeline for camera {camera_id}")
         self.active_camera = camera_id
         # TODO: Implement actual pipeline start logic
 

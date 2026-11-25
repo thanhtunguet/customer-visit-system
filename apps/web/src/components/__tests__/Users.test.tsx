@@ -1,6 +1,13 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { TenantProvider } from '../../contexts/TenantContext';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { Users } from '../../pages/Users';
 import { apiClient } from '../../services/api';
@@ -73,9 +80,12 @@ const createTestQueryClient = () =>
 
 const renderUsers = () => {
   const queryClient = createTestQueryClient();
+  localStorage.setItem('access_token', 'test-token');
   return render(
     <QueryClientProvider client={queryClient}>
-      <Users />
+      <TenantProvider>
+        <Users />
+      </TenantProvider>
     </QueryClientProvider>
   );
 };
@@ -114,9 +124,8 @@ describe('Users Component', () => {
 
       // Check site manager user
       expect(screen.getByText('manager')).toBeInTheDocument();
-      expect(screen.getByText('Site Manager')).toBeInTheDocument();
+      expect(screen.getAllByText('Site Manager')).toHaveLength(2);
       expect(screen.getByText('manager@test.com')).toBeInTheDocument();
-      expect(screen.getByText('Site Manager')).toBeInTheDocument();
     });
   });
 
@@ -229,7 +238,9 @@ describe('Users Component', () => {
 
     expect(await screen.findByText('System Admin')).toBeInTheDocument();
     expect(await screen.findByText('Tenant Admin')).toBeInTheDocument();
-    expect(await screen.findByText('Site Manager')).toBeInTheDocument();
+    expect((await screen.findAllByText('Site Manager')).length).toBeGreaterThan(
+      0
+    );
     expect(await screen.findByText('Worker')).toBeInTheDocument();
   });
 
@@ -303,7 +314,7 @@ describe('Users Component - User Actions', () => {
     });
     const roleSelect = screen.getByText('Select user role');
     fireEvent.mouseDown(roleSelect);
-    fireEvent.click(await screen.findByText('System Admin'));
+    fireEvent.click((await screen.findAllByText('System Admin')).slice(-1)[0]);
 
     // Submit form
     const submitButton = screen.getByRole('button', { name: 'Create User' });
@@ -330,16 +341,19 @@ describe('Users Component - User Actions', () => {
 
     renderUsers();
 
-    const toggleButtons = Array.from(
-      document.querySelectorAll('button')
-    ).filter((button) => button.querySelector('.anticon-stop'));
-    const toggleButton = toggleButtons[0];
-    if (toggleButton) {
-      fireEvent.click(toggleButton);
-    }
+    await screen.findByText('manager');
+    const managerRow = screen.getByText('manager').closest('tr');
+    const toggleButton = managerRow
+      ? within(managerRow)
+          .getAllByRole('button')
+          .find((button) => button.querySelector('.anticon-stop'))
+      : undefined;
+    expect(toggleButton).toBeDefined();
+    fireEvent.click(toggleButton!);
 
     // Confirm the action
-    const confirmButton = await screen.findByText('Yes');
+    await screen.findByText('Are you sure you want to disable this user?');
+    const confirmButton = screen.getByRole('button', { name: 'Yes' });
     fireEvent.click(confirmButton);
 
     // Verify API was called

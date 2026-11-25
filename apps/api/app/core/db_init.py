@@ -6,8 +6,7 @@ import logging
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from ..core.config import settings
-from ..models.database import (Base, Camera, CameraType, Site, Tenant, User,
-                               UserRole)
+from ..models.database import Base, Camera, CameraType, Site, Tenant, User, UserRole
 
 logger = logging.getLogger(__name__)
 
@@ -79,16 +78,12 @@ async def create_default_data(engine) -> None:
             existing_tenant = result.scalar_one_or_none()
 
             if not existing_tenant:
-                dev_tenant = Tenant(
-                    tenant_id="t-dev", name="Development Tenant", is_active=True
-                )
+                dev_tenant = Tenant(tenant_id="t-dev", name="Development Tenant", is_active=True)
                 session.add(dev_tenant)
                 logger.info("Created default development tenant (t-dev)")
 
             # Create default development site if not exists
-            result = await session.execute(
-                select(Site).where(Site.tenant_id == "t-dev").limit(1)
-            )
+            result = await session.execute(select(Site).where(Site.tenant_id == "t-dev").limit(1))
             existing_site = result.scalar_one_or_none()
 
             if not existing_site:
@@ -100,9 +95,7 @@ async def create_default_data(engine) -> None:
                 )
                 session.add(dev_site)
                 await session.flush()  # Get the site_id
-                logger.info(
-                    f"Created default development site (ID: {dev_site.site_id})"
-                )
+                logger.info(f"Created default development site (ID: {dev_site.site_id})")
 
                 # Create default webcam cameras for development
                 cameras = [
@@ -135,9 +128,7 @@ async def create_default_data(engine) -> None:
                 for camera in cameras:
                     session.add(camera)
 
-                logger.info(
-                    "Created default development cameras (USB, Built-in, External)"
-                )
+                logger.info("Created default development cameras (USB, Built-in, External)")
 
             await session.commit()
             logger.info("Default system data created successfully")
@@ -159,12 +150,8 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Database initialization utility")
-    parser.add_argument(
-        "--reset", action="store_true", help="Drop and recreate all tables"
-    )
-    parser.add_argument(
-        "--init", action="store_true", help="Create tables if they don't exist"
-    )
+    parser.add_argument("--reset", action="store_true", help="Drop and recreate all tables")
+    parser.add_argument("--init", action="store_true", help="Create tables if they don't exist")
     args = parser.parse_args()
 
     if args.reset:

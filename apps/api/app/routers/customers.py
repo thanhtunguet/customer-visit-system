@@ -88,9 +88,7 @@ async def list_customers(
                     avatar_url = None  # Continue without avatar
 
         except Exception as e:
-            logger.warning(
-                f"Could not fetch avatar for customer {customer.customer_id}: {e}"
-            )
+            logger.warning(f"Could not fetch avatar for customer {customer.customer_id}: {e}")
             avatar_url = None  # Continue without avatar
 
         try:
@@ -274,9 +272,7 @@ async def merge_customers(
                 to_delete = []
 
                 def score(img):
-                    return float(
-                        (img.confidence_score or 0.0) + (img.quality_score or 0.5)
-                    )
+                    return float((img.confidence_score or 0.0) + (img.quality_score or 0.5))
 
                 for im in imgs:
                     if not im.image_hash:
@@ -320,9 +316,7 @@ async def merge_customers(
                     select(Customer).where(
                         and_(
                             Customer.tenant_id == tenant_id,
-                            Customer.customer_id.in_(
-                                [primary_customer_id, secondary_customer_id]
-                            ),
+                            Customer.customer_id.in_([primary_customer_id, secondary_customer_id]),
                         )
                     )
                 )
@@ -523,9 +517,7 @@ async def find_similar_customers(
                 "customer_name": customer.name,
                 "similar_customers": [],
                 "threshold_used": float(
-                    threshold
-                    if threshold is not None
-                    else settings.face_similarity_threshold
+                    threshold if threshold is not None else settings.face_similarity_threshold
                 ),
                 "total_found": 0,
             }
@@ -731,17 +723,11 @@ async def reconcile_customers(
                             "primary": primary_id,
                             "secondary": secondary_id,
                             "similarity": best_sim,
-                            "result": (
-                                result.get("message")
-                                if isinstance(result, dict)
-                                else "ok"
-                            ),
+                            "result": (result.get("message") if isinstance(result, dict) else "ok"),
                         }
                     )
                 except Exception as me:
-                    logger.warning(
-                        f"Merge failed for {primary_id}<-{secondary_id}: {me}"
-                    )
+                    logger.warning(f"Merge failed for {primary_id}<-{secondary_id}: {me}")
                     continue
 
         return {"examined": examined, "merges": merges, "merge_count": len(merges)}
@@ -787,9 +773,7 @@ async def get_customer_face_images(
                     "image_path": img.image_path,
                     "confidence_score": float(img.confidence_score or 0.0),
                     "quality_score": float(img.quality_score or 0.0),
-                    "created_at": (
-                        img.created_at.isoformat() if img.created_at else None
-                    ),
+                    "created_at": (img.created_at.isoformat() if img.created_at else None),
                     "visit_id": img.visit_id,
                     "face_bbox": img.face_bbox,
                     "detection_metadata": img.detection_metadata,
@@ -870,9 +854,7 @@ async def get_customer_face_gallery_stats(
         raise
     except Exception as e:
         logger.error(f"Error fetching face gallery stats: {e}")
-        raise HTTPException(
-            status_code=500, detail="Failed to fetch face gallery stats"
-        )
+        raise HTTPException(status_code=500, detail="Failed to fetch face gallery stats")
 
 
 @router.post("/customers/{customer_id:int}/face-images/batch-delete")
@@ -884,12 +866,8 @@ async def delete_customer_face_images_batch(
 ):
     await db.set_tenant_context(db_session, user["tenant_id"])
     image_ids = request.get("image_ids") or []
-    if not isinstance(image_ids, list) or not all(
-        isinstance(x, int) for x in image_ids
-    ):
-        raise HTTPException(
-            status_code=400, detail="image_ids must be a list of integers"
-        )
+    if not isinstance(image_ids, list) or not all(isinstance(x, int) for x in image_ids):
+        raise HTTPException(status_code=400, detail="image_ids must be a list of integers")
     try:
         from ..models.database import CustomerFaceImage
         from ..services.customer_face_service import customer_face_service
@@ -978,9 +956,7 @@ async def reassign_visit(
     update_embeddings = bool(request.get("update_embeddings", True))
 
     if not visit_id or not new_customer_id:
-        raise HTTPException(
-            status_code=400, detail="visit_id and new_customer_id are required"
-        )
+        raise HTTPException(status_code=400, detail="visit_id and new_customer_id are required")
 
     import json
 
@@ -1000,9 +976,7 @@ async def reassign_visit(
         )
         visit = visit_result.scalar_one_or_none()
         if not visit:
-            raise HTTPException(
-                status_code=404, detail="Visit not found or not a customer visit"
-            )
+            raise HTTPException(status_code=404, detail="Visit not found or not a customer visit")
 
         old_customer_id = int(visit.person_id)
         new_customer_id = int(new_customer_id)
@@ -1025,9 +999,7 @@ async def reassign_visit(
         # Perform reassignment
         await db_session.execute(
             update(Visit)
-            .where(
-                and_(Visit.tenant_id == user["tenant_id"], Visit.visit_id == visit_id)
-            )
+            .where(and_(Visit.tenant_id == user["tenant_id"], Visit.visit_id == visit_id))
             .values(person_id=new_customer_id)
         )
 
@@ -1055,9 +1027,7 @@ async def reassign_visit(
                         Customer.customer_id == customer_id,
                     )
                 )
-                .values(
-                    visit_count=int(count), first_seen=first_seen, last_seen=last_seen
-                )
+                .values(visit_count=int(count), first_seen=first_seen, last_seen=last_seen)
             )
             return int(count)
 
@@ -1129,9 +1099,7 @@ async def reassign_face_image(
     image_id = request.get("image_id")
     new_customer_id = request.get("new_customer_id")
     if not image_id or not new_customer_id:
-        raise HTTPException(
-            status_code=400, detail="image_id and new_customer_id are required"
-        )
+        raise HTTPException(status_code=400, detail="image_id and new_customer_id are required")
 
     from ..models.database import Customer, CustomerFaceImage
 
@@ -1274,14 +1242,10 @@ async def delete_customer(
 
         # Clean up embeddings from Milvus (best effort)
         try:
-            await milvus_client.delete_person_embeddings(
-                user["tenant_id"], customer_id, "customer"
-            )
+            await milvus_client.delete_person_embeddings(user["tenant_id"], customer_id, "customer")
             logger.info(f"Deleted embeddings for customer {customer_id}")
         except Exception as e:
-            logger.warning(
-                f"Failed to delete embeddings for customer {customer_id}: {e}"
-            )
+            logger.warning(f"Failed to delete embeddings for customer {customer_id}: {e}")
 
         return {
             "message": "Customer deleted successfully",
@@ -1331,9 +1295,7 @@ async def bulk_merge_customers(
 
     for i, merge_op in enumerate(merges):
         if not isinstance(merge_op, dict):
-            raise HTTPException(
-                status_code=400, detail=f"Merge operation {i} must be an object"
-            )
+            raise HTTPException(status_code=400, detail=f"Merge operation {i} must be an object")
 
         primary_id = merge_op.get("primary_customer_id")
         secondary_ids = merge_op.get("secondary_customer_ids", [])
@@ -1393,9 +1355,7 @@ async def bulk_merge_customers(
     missing_ids = all_customer_ids - found_ids
 
     if missing_ids:
-        raise HTTPException(
-            status_code=404, detail=f"Customers not found: {list(missing_ids)}"
-        )
+        raise HTTPException(status_code=404, detail=f"Customers not found: {list(missing_ids)}")
 
     # Create background job
     job_id = await background_job_service.create_job(
@@ -1434,12 +1394,8 @@ async def bulk_delete_customers(
     await db.set_tenant_context(db_session, user["tenant_id"])
 
     customer_ids = request.get("customer_ids", [])
-    if not isinstance(customer_ids, list) or not all(
-        isinstance(x, int) for x in customer_ids
-    ):
-        raise HTTPException(
-            status_code=400, detail="customer_ids must be a list of integers"
-        )
+    if not isinstance(customer_ids, list) or not all(isinstance(x, int) for x in customer_ids):
+        raise HTTPException(status_code=400, detail="customer_ids must be a list of integers")
 
     if len(customer_ids) == 0:
         raise HTTPException(status_code=400, detail="customer_ids cannot be empty")
@@ -1458,9 +1414,7 @@ async def bulk_delete_customers(
 
         if len(found_ids) != len(customer_ids):
             missing_ids = set(customer_ids) - set(found_ids)
-            raise HTTPException(
-                status_code=404, detail=f"Customers not found: {list(missing_ids)}"
-            )
+            raise HTTPException(status_code=404, detail=f"Customers not found: {list(missing_ids)}")
 
         # Count associated data before deletion
         from ..models.database import CustomerFaceImage, Visit
@@ -1526,9 +1480,7 @@ async def bulk_delete_customers(
                     user["tenant_id"], customer_id, "customer"
                 )
             except Exception as e:
-                logger.warning(
-                    f"Failed to delete embeddings for customer {customer_id}: {e}"
-                )
+                logger.warning(f"Failed to delete embeddings for customer {customer_id}: {e}")
                 failed_embedding_cleanups.append(customer_id)
 
         return {

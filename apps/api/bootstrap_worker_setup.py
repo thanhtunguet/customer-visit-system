@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bootstrap script to set up tenant and API key for worker"""
+
 import hashlib
 import os
 import sys
@@ -115,9 +116,7 @@ def setup_worker_data():
         print("✅ Successfully created tenant and API key")
 
         # Verify the setup
-        cur.execute(
-            "SELECT tenant_id, name FROM tenants WHERE tenant_id = %s", (tenant_id,)
-        )
+        cur.execute("SELECT tenant_id, name FROM tenants WHERE tenant_id = %s", (tenant_id,))
         tenant_row = cur.fetchone()
         print(f"✅ Tenant verified: {tenant_row}")
 

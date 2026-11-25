@@ -16,21 +16,16 @@ def _jwt_pem_from_b64_env(env_name: str) -> str | None:
     try:
         decoded = base64.b64decode(padded)
     except binascii.Error as e:
-        raise ValueError(
-            f"{env_name} must be standard Base64 encoding of a PEM file: {e}"
-        ) from e
+        raise ValueError(f"{env_name} must be standard Base64 encoding of a PEM file: {e}") from e
     try:
         pem = decoded.decode("utf-8")
     except UnicodeDecodeError as e:
-        raise ValueError(
-            f"{env_name} must Base64-decode to UTF-8 PEM text: {e}"
-        ) from e
+        raise ValueError(f"{env_name} must Base64-decode to UTF-8 PEM text: {e}") from e
     pem = pem.strip()
     if not pem.startswith("-----BEGIN "):
-        raise ValueError(
-            f"{env_name} after Base64 decode must be PEM (start with -----BEGIN )"
-        )
+        raise ValueError(f"{env_name} after Base64 decode must be PEM (start with -----BEGIN )")
     return pem
+
 
 # Load environment variables from .env file
 try:
@@ -46,9 +41,7 @@ try:
         load_dotenv(env_file)
         print(f"✓ Loaded environment variables from {env_file}")
     else:
-        print(
-            f"⚠ No .env file found at {env_file} - using system environment variables only"
-        )
+        print(f"⚠ No .env file found at {env_file} - using system environment variables only")
 
 except ImportError:
     print("⚠ python-dotenv not installed - using system environment variables only")
@@ -105,17 +98,13 @@ class Settings:
 
     # Other Configuration
     tenant_header: str = os.getenv("TENANT_HEADER", "X-Tenant-ID")
-    face_similarity_threshold: float = float(
-        os.getenv("FACE_SIMILARITY_THRESHOLD", "0.6")
-    )
+    face_similarity_threshold: float = float(os.getenv("FACE_SIMILARITY_THRESHOLD", "0.6"))
     max_face_results: int = int(os.getenv("MAX_FACE_RESULTS", "5"))
 
     # Customer face gallery settings
     # Default increased to 12 per requirement (was 4/5 previously)
     max_face_images: int = int(os.getenv("MAX_FACE_IMAGES", "12"))
-    min_face_confidence_to_save: float = float(
-        os.getenv("MIN_FACE_CONFIDENCE_TO_SAVE", "0.7")
-    )
+    min_face_confidence_to_save: float = float(os.getenv("MIN_FACE_CONFIDENCE_TO_SAVE", "0.7"))
     # API-side face size gating (pixels)
     api_min_face_size: int = int(os.getenv("API_MIN_FACE_SIZE", "60"))
 
@@ -127,9 +116,7 @@ class Settings:
     min_cluster_samples: int = int(os.getenv("MIN_CLUSTER_SAMPLES", "2"))
     min_track_length: int = int(os.getenv("MIN_TRACK_LENGTH", "1"))
     # Extend temporal hysteresis to stabilize identity across frames
-    temporal_hysteresis_secs: float = float(
-        os.getenv("TEMPORAL_HYSTERESIS_SECS", "10.0")
-    )
+    temporal_hysteresis_secs: float = float(os.getenv("TEMPORAL_HYSTERESIS_SECS", "10.0"))
     # Stricter minimum detection quality to reduce false positives
     quality_min_score: float = float(os.getenv("QUALITY_MIN_SCORE", "0.7"))
 

@@ -51,10 +51,7 @@ class CameraStatusBroadcaster:
 
         # Check if status actually changed
         camera_key = camera_id
-        if (
-            camera_key in self.last_status
-            and self.last_status[camera_key] == status_data
-        ):
+        if camera_key in self.last_status and self.last_status[camera_key] == status_data:
             return  # No change, don't broadcast
 
         self.last_status[camera_key] = status_data
@@ -80,9 +77,7 @@ class CameraStatusBroadcaster:
         for queue in disconnected_queues:
             self.remove_client(site_id, queue)
 
-    async def broadcast_site_status_update(
-        self, site_id: str, site_status_data: Dict[str, Any]
-    ):
+    async def broadcast_site_status_update(self, site_id: str, site_status_data: Dict[str, Any]):
         """Broadcast comprehensive site status update"""
         if site_id not in self.connections or not self.connections[site_id]:
             return
@@ -107,9 +102,7 @@ class CameraStatusBroadcaster:
         for queue in disconnected_queues:
             self.remove_client(site_id, queue)
 
-    async def stream_site_status(
-        self, site_id: str, request: Request
-    ) -> StreamingResponse:
+    async def stream_site_status(self, site_id: str, request: Request) -> StreamingResponse:
         """Create SSE stream for site camera status updates"""
         queue = asyncio.Queue()
         self.add_client(site_id, queue)

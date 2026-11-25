@@ -43,9 +43,7 @@ class MergeService:
             # Load visits
             result = await db_session.execute(
                 select(Visit).where(
-                    and_(
-                        Visit.tenant_id == job.tenant_id, Visit.visit_id.in_(visit_ids)
-                    )
+                    and_(Visit.tenant_id == job.tenant_id, Visit.visit_id.in_(visit_ids))
                 )
             )
             visits = result.scalars().all()
@@ -77,9 +75,7 @@ class MergeService:
             # Determine primary visit
             primary = None
             if primary_visit_id:
-                primary = next(
-                    (v for v in visits if v.visit_id == primary_visit_id), None
-                )
+                primary = next((v for v in visits if v.visit_id == primary_visit_id), None)
                 if not primary:
                     raise ValueError("primary_visit_id must be in visit_ids")
             else:
@@ -98,9 +94,7 @@ class MergeService:
             first_seen = min(v.first_seen for v in visits)
             last_seen = max(v.last_seen for v in visits)
             visit_duration_seconds = (
-                int((last_seen - first_seen).total_seconds())
-                if last_seen and first_seen
-                else 0
+                int((last_seen - first_seen).total_seconds()) if last_seen and first_seen else 0
             )
             detection_count = sum(int(v.detection_count or 0) for v in visits)
             highest_confidence = max(
@@ -136,9 +130,7 @@ class MergeService:
                 primary.bbox_h = best_with_image.bbox_h
                 primary.face_embedding = best_with_image.face_embedding
 
-            self._update_job_progress(
-                job.job_id, 60, "Reassigning customer face images"
-            )
+            self._update_job_progress(job.job_id, 60, "Reassigning customer face images")
 
             # Reassign CustomerFaceImage.visit_id to primary visit
             non_primary_visits = [v for v in visits if v.visit_id != primary.visit_id]
@@ -169,9 +161,7 @@ class MergeService:
                     delete(Visit).where(
                         and_(
                             Visit.tenant_id == job.tenant_id,
-                            Visit.visit_id.in_(
-                                [v.visit_id for v in non_primary_visits]
-                            ),
+                            Visit.visit_id.in_([v.visit_id for v in non_primary_visits]),
                         )
                     )
                 )
@@ -182,17 +172,13 @@ class MergeService:
             self._update_job_progress(job.job_id, 80, "Cleaning up images")
 
             # MinIO cleanup (async, non-blocking)
-            images_cleaned = await self._cleanup_minio_images_async(
-                non_primary_with_images
-            )
+            images_cleaned = await self._cleanup_minio_images_async(non_primary_with_images)
 
             self._update_job_progress(job.job_id, 90, "Updating customer statistics")
 
             # Recompute customer stats if needed
             if person_type == "customer":
-                await self._recompute_customer_stats(
-                    db_session, job.tenant_id, person_id
-                )
+                await self._recompute_customer_stats(db_session, job.tenant_id, person_id)
                 await db_session.commit()
 
             self._update_job_progress(job.job_id, 100, "Merge completed successfully")
@@ -255,14 +241,10 @@ class MergeService:
                     "removed_count": 0,
                 }
 
-            self._update_job_progress(
-                job.job_id, 50, f"Removing {len(visit_ids_to_remove)} visits"
-            )
+            self._update_job_progress(job.job_id, 50, f"Removing {len(visit_ids_to_remove)} visits")
 
             # Use bulk delete functionality
-            result = await self._bulk_delete_visits(
-                db_session, job.tenant_id, visit_ids_to_remove
-            )
+            result = await self._bulk_delete_visits(db_session, job.tenant_id, visit_ids_to_remove)
 
             self._update_job_progress(job.job_id, 100, "Cleanup completed")
 
@@ -289,13 +271,9 @@ class MergeService:
             if not visit_ids:
                 raise ValueError("No visit IDs provided for deletion")
 
-            self._update_job_progress(
-                job.job_id, 20, f"Deleting {len(visit_ids)} visits"
-            )
+            self._update_job_progress(job.job_id, 20, f"Deleting {len(visit_ids)} visits")
 
-            result = await self._bulk_delete_visits(
-                db_session, job.tenant_id, visit_ids
-            )
+            result = await self._bulk_delete_visits(db_session, job.tenant_id, visit_ids)
 
             self._update_job_progress(job.job_id, 100, "Bulk deletion completed")
 
@@ -390,12 +368,10 @@ class MergeService:
             self._update_job_progress(job.job_id, 100, "Bulk customer merge completed")
 
             # Calculate summary statistics
-            total_successful_merges = sum(
-                op.get("successful_merges", 0) for op in completed_merges
+            total_successful_merges = sum(op.get("successful_merges", 0) for op in completed_merges)
+            total_failed_merges = sum(op.get("failed_merges", 0) for op in completed_merges) + len(
+                failed_merges
             )
-            total_failed_merges = sum(
-                op.get("failed_merges", 0) for op in completed_merges
-            ) + len(failed_merges)
 
             return {
                 "message": f"Bulk customer merge completed: {total_successful_merges} successful, {total_failed_merges} failed",
@@ -446,17 +422,13 @@ class MergeService:
 
         # Delete visits
         delete_result = await db_session.execute(
-            delete(Visit).where(
-                and_(Visit.tenant_id == tenant_id, Visit.visit_id.in_(visit_ids))
-            )
+            delete(Visit).where(and_(Visit.tenant_id == tenant_id, Visit.visit_id.in_(visit_ids)))
         )
 
         await db_session.commit()
 
         # Cleanup images (async, non-blocking)
-        visit_image_paths = [
-            (vid, img_path) for vid, img_path in visits_with_images if img_path
-        ]
+        visit_image_paths = [(vid, img_path) for vid, img_path in visits_with_images if img_path]
         customer_image_tuples = [
             ("customer_face", path) for path in customer_face_image_paths if path
         ]
@@ -562,11 +534,7 @@ class MergeService:
 
         await db_session.execute(
             update(Customer)
-            .where(
-                and_(
-                    Customer.tenant_id == tenant_id, Customer.customer_id == customer_id
-                )
-            )
+            .where(and_(Customer.tenant_id == tenant_id, Customer.customer_id == customer_id))
             .values(visit_count=int(count or 0), first_seen=c_first, last_seen=c_last)
         )
 
@@ -586,9 +554,7 @@ class MergeService:
             select(Customer).where(
                 and_(
                     Customer.tenant_id == tenant_id,
-                    Customer.customer_id.in_(
-                        [primary_customer_id, secondary_customer_id]
-                    ),
+                    Customer.customer_id.in_([primary_customer_id, secondary_customer_id]),
                 )
             )
         )
@@ -666,10 +632,7 @@ class MergeService:
             updates["name"] = secondary_customer.name
         if not primary_customer.gender and secondary_customer.gender:
             updates["gender"] = secondary_customer.gender
-        if (
-            not primary_customer.estimated_age_range
-            and secondary_customer.estimated_age_range
-        ):
+        if not primary_customer.estimated_age_range and secondary_customer.estimated_age_range:
             updates["estimated_age_range"] = secondary_customer.estimated_age_range
         if not primary_customer.phone and secondary_customer.phone:
             updates["phone"] = secondary_customer.phone
@@ -709,14 +672,10 @@ class MergeService:
             await milvus_client.delete_person_embeddings(
                 tenant_id, secondary_customer_id, "customer"
             )
-            await milvus_client.delete_person_embeddings(
-                tenant_id, primary_customer_id, "customer"
-            )
+            await milvus_client.delete_person_embeddings(tenant_id, primary_customer_id, "customer")
 
             # Rebuild embeddings for primary customer from gallery and visits
-            await self._rebuild_customer_embeddings(
-                db_session, tenant_id, primary_customer_id
-            )
+            await self._rebuild_customer_embeddings(db_session, tenant_id, primary_customer_id)
             embeddings_updated = True
 
         except Exception as e:
@@ -877,9 +836,7 @@ class MergeService:
                 )
                 inserted_count += 1
             except Exception as e:
-                logger.warning(
-                    f"Failed to insert embedding for customer {customer_id}: {e}"
-                )
+                logger.warning(f"Failed to insert embedding for customer {customer_id}: {e}")
 
         return inserted_count
 

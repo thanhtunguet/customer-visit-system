@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from functools import wraps
 from typing import Dict, List, Optional
 
@@ -14,9 +15,7 @@ from .config import settings
 from .database import get_db_session
 
 
-def mint_jwt(
-    sub: str, role: str, tenant_id: str, site_id: int = None, ttl_sec: int = 3600
-) -> str:
+def mint_jwt(sub: str, role: str, tenant_id: str, site_id: int = None, ttl_sec: int = 3600) -> str:
     """Create a JWT token with the given claims"""
     now = int(time.time())
     payload = {
@@ -63,9 +62,7 @@ def get_current_user(authorization: Optional[str] = Header(None)) -> Dict:
         raise HTTPException(status_code=401, detail="Missing Authorization header")
 
     if not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=401, detail="Invalid authorization header format"
-        )
+        raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
     token = authorization.split(" ")[1]
     payload = verify_jwt(token)
@@ -150,9 +147,16 @@ async def get_current_active_user(
         user = User()
         user.user_id = "worker"
         user.username = "worker"
+        user.email = "worker@localhost"
+        user.first_name = "Worker"
+        user.last_name = "Service"
         user.role = UserRole.WORKER
         user.tenant_id = current_user.get("tenant_id")
         user.is_active = True
+        user.is_email_verified = False
+        user.password_changed_at = datetime.utcnow()
+        user.created_at = user.password_changed_at
+        user.updated_at = user.password_changed_at
         return user
 
     # For regular user authentication, fetch from database
@@ -175,9 +179,7 @@ async def get_current_active_user(
 def require_system_admin(current_user: User = Depends(get_current_active_user)) -> User:
     """Dependency that requires system admin role"""
     if current_user.role != UserRole.SYSTEM_ADMIN:
-        raise HTTPException(
-            status_code=403, detail="System administrator access required"
-        )
+        raise HTTPException(status_code=403, detail="System administrator access required")
     return current_user
 
 

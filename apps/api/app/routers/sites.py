@@ -19,9 +19,7 @@ async def list_sites(
 ):
     await db.set_tenant_context(db_session, user["tenant_id"])
 
-    result = await db_session.execute(
-        select(Site).where(Site.tenant_id == user["tenant_id"])
-    )
+    result = await db_session.execute(select(Site).where(Site.tenant_id == user["tenant_id"]))
     sites = result.scalars().all()
     return sites
 

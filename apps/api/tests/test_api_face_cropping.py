@@ -19,9 +19,7 @@ import cv2
 import numpy as np
 import pytest
 
-from apps.api.app.services.face_cropper import (FaceCropper,
-                                                PrimaryFaceStrategy,
-                                                api_face_cropper)
+from apps.api.app.services.face_cropper import FaceCropper, PrimaryFaceStrategy, api_face_cropper
 from apps.api.app.services.face_processing_service import FaceProcessingService
 
 
@@ -55,7 +53,7 @@ class TestApiFaceCropper:
         """Test API FaceCropper initialization with default values"""
         cropper = FaceCropper()
 
-        assert cropper.min_face_size == 60
+        assert cropper.min_face_size == 40
         assert cropper.crop_margin_pct == 0.15
         assert cropper.target_size == 224
         assert cropper.primary_face_strategy == PrimaryFaceStrategy.BEST_QUALITY
@@ -143,9 +141,7 @@ class TestFaceProcessingServiceIntegration:
         img_base64 = base64.b64encode(buffer).decode("utf-8")
         return f"data:image/jpeg;base64,{img_base64}"
 
-    def test_enhanced_detect_faces_and_landmarks(
-        self, face_service, sample_base64_image
-    ):
+    def test_enhanced_detect_faces_and_landmarks(self, face_service, sample_base64_image):
         """Test enhanced face detection with quality assessment"""
         # Mock the face detector to return predictable results
         with patch.object(face_service, "detect_faces_and_landmarks") as mock_detect:
@@ -193,14 +189,10 @@ class TestFaceProcessingServiceIntegration:
         assert empty_quality == 0.0
 
     @pytest.mark.asyncio
-    async def test_process_staff_face_image_enhanced(
-        self, face_service, sample_base64_image
-    ):
+    async def test_process_staff_face_image_enhanced(self, face_service, sample_base64_image):
         """Test enhanced staff face processing"""
         with (
-            patch.object(
-                face_service, "_enhanced_detect_faces_and_landmarks"
-            ) as mock_detect,
+            patch.object(face_service, "_enhanced_detect_faces_and_landmarks") as mock_detect,
             patch.object(face_service, "upload_image_to_minio") as mock_upload,
             patch.object(face_service, "extract_face_embedding") as mock_embedding,
         ):
@@ -246,9 +238,7 @@ class TestFaceProcessingServiceIntegration:
     ):
         """Test enhanced staff face processing with multiple faces"""
         with (
-            patch.object(
-                face_service, "_enhanced_detect_faces_and_landmarks"
-            ) as mock_detect,
+            patch.object(face_service, "_enhanced_detect_faces_and_landmarks") as mock_detect,
             patch.object(face_service, "upload_image_to_minio") as mock_upload,
             patch.object(face_service, "extract_face_embedding") as mock_embedding,
         ):
@@ -309,9 +299,7 @@ class TestFaceProcessingServiceIntegration:
     ):
         """Test enhanced customer face processing"""
         with (
-            patch.object(
-                face_service, "_enhanced_detect_faces_and_landmarks"
-            ) as mock_detect,
+            patch.object(face_service, "_enhanced_detect_faces_and_landmarks") as mock_detect,
             patch.object(face_service, "extract_face_embedding") as mock_embedding,
         ):
 
@@ -368,9 +356,7 @@ class TestFaceProcessingServiceIntegration:
                 assert face["processing_version"] == "enhanced_v2"
 
     @pytest.mark.asyncio
-    async def test_enhanced_processing_fallback(
-        self, face_service, sample_base64_image
-    ):
+    async def test_enhanced_processing_fallback(self, face_service, sample_base64_image):
         """Test that enhanced processing falls back to original on error"""
         with (
             patch.object(
@@ -410,9 +396,7 @@ class TestFaceProcessingServiceIntegration:
         landmarks = [[170, 170], [230, 170], [200, 190], [180, 220], [220, 220]]
 
         # Mock the enhanced cropping to fail
-        with patch(
-            "app.services.face_processing_service.api_face_cropper"
-        ) as mock_cropper:
+        with patch("apps.api.app.services.face_cropper.api_face_cropper") as mock_cropper:
             mock_cropper.crop_face.side_effect = Exception("Cropping failed")
             mock_cropper.validate_crop_result.return_value = False
 
@@ -420,7 +404,7 @@ class TestFaceProcessingServiceIntegration:
             face_region = face_service._extract_face_region(image, landmarks)
 
             assert face_region is not None
-            assert face_region.shape == (112, 112, 3)  # Fallback size
+        assert face_region.shape == (112, 112, 3)  # Fallback size
 
 
 class TestApiFaceCroppingIntegration:
@@ -461,9 +445,7 @@ class TestApiFaceCroppingIntegration:
                 x, y = 100 + i * 100, 100
 
             # Draw face
-            cv2.rectangle(
-                image, (x, y), (x + face_size, y + face_size), (150, 150, 150), -1
-            )
+            cv2.rectangle(image, (x, y), (x + face_size, y + face_size), (150, 150, 150), -1)
             cv2.circle(
                 image,
                 (x + face_size // 3, y + face_size // 3),
@@ -515,13 +497,11 @@ class TestApiFaceCroppingIntegration:
 
         # Create image with very large face
         test_image, expected_faces = self.create_test_image_with_faces(
-            [{"size_ratio": 0.8, "position": "center", "confidence": 0.9}]
+            [{"size_ratio": 0.95, "position": "center", "confidence": 0.9}]
         )
 
         with (
-            patch.object(
-                face_service, "_enhanced_detect_faces_and_landmarks"
-            ) as mock_detect,
+            patch.object(face_service, "_enhanced_detect_faces_and_landmarks") as mock_detect,
             patch.object(face_service, "upload_image_to_minio") as mock_upload,
             patch.object(face_service, "extract_face_embedding") as mock_embedding,
         ):
@@ -557,9 +537,7 @@ class TestApiFaceCroppingIntegration:
         )
 
         with (
-            patch.object(
-                face_service, "_enhanced_detect_faces_and_landmarks"
-            ) as mock_detect,
+            patch.object(face_service, "_enhanced_detect_faces_and_landmarks") as mock_detect,
             patch.object(face_service, "upload_image_to_minio") as mock_upload,
             patch.object(face_service, "extract_face_embedding") as mock_embedding,
         ):
@@ -610,9 +588,7 @@ class TestApiFaceCroppingIntegration:
         )
 
         with (
-            patch.object(
-                face_service, "_enhanced_detect_faces_and_landmarks"
-            ) as mock_detect,
+            patch.object(face_service, "_enhanced_detect_faces_and_landmarks") as mock_detect,
             patch.object(face_service, "extract_face_embedding") as mock_embedding,
         ):
 

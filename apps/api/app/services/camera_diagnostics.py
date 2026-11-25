@@ -188,30 +188,22 @@ class CameraDiagnostics:
         report["available_cameras"] = available_cameras
 
         working_indices = [
-            idx
-            for idx, info in available_cameras.items()
-            if info.get("is_working", False)
+            idx for idx, info in available_cameras.items() if info.get("is_working", False)
         ]
 
         if len(working_indices) == 0:
-            report["recommendations"].append(
-                "No working cameras found. Check camera connections."
-            )
+            report["recommendations"].append("No working cameras found. Check camera connections.")
         elif len(working_indices) == 1:
             report["recommendations"].append(
                 f"Only one working camera found at index {working_indices[0]}."
             )
         else:
             # Test simultaneous access
-            simultaneous_test = CameraDiagnostics.test_simultaneous_access(
-                working_indices
-            )
+            simultaneous_test = CameraDiagnostics.test_simultaneous_access(working_indices)
             report["simultaneous_access_test"] = simultaneous_test
 
             if not simultaneous_test.get("can_access_simultaneously", False):
-                report["recommendations"].append(
-                    "Cannot access multiple cameras simultaneously."
-                )
+                report["recommendations"].append("Cannot access multiple cameras simultaneously.")
             elif not simultaneous_test.get("feeds_are_different", False):
                 report["recommendations"].append(
                     "Multiple camera indices point to the same physical camera."

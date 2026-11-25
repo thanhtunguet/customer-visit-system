@@ -25,10 +25,10 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set
 
-from common.enums.worker import WorkerStatus
-from fastapi import (APIRouter, Depends, HTTPException, WebSocket,
-                     WebSocketDisconnect)
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
+
+from common.enums.worker import WorkerStatus
 
 from ..core.security import get_current_user, verify_jwt
 from ..services.worker_registry import worker_registry
@@ -54,12 +54,8 @@ class WebRTCSignalingMessage(BaseModel):
     camera_id: Optional[int] = Field(None, description="Camera ID for stream requests")
     site_id: Optional[int] = Field(None, description="Site ID for stream requests")
     sdp: Optional[str] = Field(None, description="SDP offer/answer for WebRTC")
-    ice_candidate: Optional[Dict[str, Any]] = Field(
-        None, description="ICE candidate data"
-    )
-    timestamp: Optional[str] = Field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
-    )
+    ice_candidate: Optional[Dict[str, Any]] = Field(None, description="ICE candidate data")
+    timestamp: Optional[str] = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
 class StreamRequestMessage(BaseModel):
@@ -124,9 +120,7 @@ class WebRTCSignalingManager:
         self.client_to_session: Dict[str, Set[str]] = {}  # {client_id: {session_ids}}
         self.worker_to_session: Dict[str, Set[str]] = {}  # {worker_id: {session_ids}}
 
-    async def connect_client(
-        self, client_id: str, websocket: WebSocket, tenant_id: str
-    ):
+    async def connect_client(self, client_id: str, websocket: WebSocket, tenant_id: str):
         """Register client WebSocket connection"""
         await websocket.accept()
         self.client_connections[client_id] = websocket
@@ -142,15 +136,11 @@ class WebRTCSignalingManager:
             }
         )
 
-    async def connect_worker(
-        self, worker_id: str, websocket: WebSocket, tenant_id: str
-    ):
+    async def connect_worker(self, worker_id: str, websocket: WebSocket, tenant_id: str):
         """Register worker WebSocket connection"""
         await websocket.accept()
         self.worker_connections[worker_id] = websocket
-        logger.info(
-            f"Worker {worker_id} connected for WebRTC signaling in tenant {tenant_id}"
-        )
+        logger.info(f"Worker {worker_id} connected for WebRTC signaling in tenant {tenant_id}")
 
         # Send connection confirmation
         await websocket.send_json(
@@ -198,9 +188,7 @@ class WebRTCSignalingManager:
         # Find available worker for the camera
         worker = self._find_worker_for_camera(camera_id, site_id, tenant_id)
         if not worker:
-            raise HTTPException(
-                status_code=404, detail="No worker available for camera"
-            )
+            raise HTTPException(status_code=404, detail="No worker available for camera")
 
         # Generate session ID
         session_id = str(uuid.uuid4())
@@ -278,9 +266,7 @@ class WebRTCSignalingManager:
                     session.status = "connecting"
 
         else:
-            logger.warning(
-                f"Invalid sender {message.from_id} for session {message.session_id}"
-            )
+            logger.warning(f"Invalid sender {message.from_id} for session {message.session_id}")
             return False
 
         return True
@@ -364,9 +350,7 @@ class WebRTCSignalingManager:
         """Find available worker that can handle the camera"""
 
         # Get all workers for debugging
-        all_workers = worker_registry.list_workers(
-            tenant_id=tenant_id, include_offline=True
-        )
+        all_workers = worker_registry.list_workers(tenant_id=tenant_id, include_offline=True)
 
         logger.info(
             f"Looking for worker for camera {camera_id} at site {site_id} (tenant {tenant_id})"
@@ -390,9 +374,7 @@ class WebRTCSignalingManager:
 
         # Filter workers with WebRTC capability
         capable_workers = [
-            w
-            for w in workers
-            if w.capabilities and w.capabilities.get("webrtc_streaming", False)
+            w for w in workers if w.capabilities and w.capabilities.get("webrtc_streaming", False)
         ]
 
         logger.info(f"WebRTC-capable workers: {len(capable_workers)}")
@@ -407,19 +389,13 @@ class WebRTCSignalingManager:
             logger.warning(
                 f"No WebRTC-capable workers found for camera {camera_id} at site {site_id}"
             )
-            logger.warning(
-                f"All WebRTC-capable workers in tenant: {len(all_capable_workers)}"
-            )
+            logger.warning(f"All WebRTC-capable workers in tenant: {len(all_capable_workers)}")
             return None
 
         # For now, return first available worker (prefer IDLE, but allow others)
-        idle_workers = [
-            w for w in capable_workers if w.status == WorkerStatus.IDLE.value
-        ]
+        idle_workers = [w for w in capable_workers if w.status == WorkerStatus.IDLE.value]
         if idle_workers:
-            logger.info(
-                f"Selected idle worker {idle_workers[0].worker_id} for WebRTC streaming"
-            )
+            logger.info(f"Selected idle worker {idle_workers[0].worker_id} for WebRTC streaming")
             return idle_workers[0]
         else:
             logger.info(
@@ -623,9 +599,7 @@ async def worker_signaling_websocket(
                 # Verify worker exists and belongs to tenant
                 worker = worker_registry.get_worker(worker_id)
                 if not worker or worker.tenant_id != tenant_id:
-                    logger.warning(
-                        f"Worker {worker_id} not found or belongs to different tenant"
-                    )
+                    logger.warning(f"Worker {worker_id} not found or belongs to different tenant")
                     await websocket.close(code=1008, reason="Invalid worker")
                     return
 

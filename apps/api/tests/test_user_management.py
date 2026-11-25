@@ -122,9 +122,7 @@ class TestUserAuthentication:
         assert response.status_code == 401
         assert "Account is disabled" in response.json()["detail"]
 
-    async def test_get_current_user(
-        self, async_client: AsyncClient, admin_headers
-    ):
+    async def test_get_current_user(self, async_client: AsyncClient, admin_headers):
         """Test getting current user info"""
         response = await async_client.get("/v1/me", headers=admin_headers)
 
@@ -154,9 +152,7 @@ class TestUserManagement:
         response = await async_client.get("/v1/users")
         assert response.status_code == 401
 
-    async def test_create_user_success(
-        self, async_client: AsyncClient, admin_headers, test_tenant
-    ):
+    async def test_create_user_success(self, async_client: AsyncClient, admin_headers, test_tenant):
         """Test creating a new user"""
         user_data = {
             "username": "newuser",
@@ -169,9 +165,7 @@ class TestUserManagement:
             "is_active": True,
         }
 
-        response = await async_client.post(
-            "/v1/users", json=user_data, headers=admin_headers
-        )
+        response = await async_client.post("/v1/users", json=user_data, headers=admin_headers)
 
         assert response.status_code == 200
         data = response.json()
@@ -193,15 +187,11 @@ class TestUserManagement:
             "role": "system_admin",
         }
 
-        response = await async_client.post(
-            "/v1/users", json=user_data, headers=admin_headers
-        )
+        response = await async_client.post("/v1/users", json=user_data, headers=admin_headers)
         assert response.status_code == 400
         assert "Username or email already exists" in response.json()["detail"]
 
-    async def test_create_user_validation_errors(
-        self, async_client: AsyncClient, admin_headers
-    ):
+    async def test_create_user_validation_errors(self, async_client: AsyncClient, admin_headers):
         """Test user creation validation errors"""
         user_data = {
             "username": "invaliduser",
@@ -212,15 +202,11 @@ class TestUserManagement:
             "role": "tenant_admin",
         }
 
-        response = await async_client.post(
-            "/v1/users", json=user_data, headers=admin_headers
-        )
+        response = await async_client.post("/v1/users", json=user_data, headers=admin_headers)
         assert response.status_code == 400
         assert "tenant_id is required" in response.json()["detail"]
 
-    async def test_update_user_success(
-        self, async_client: AsyncClient, admin_headers, test_tenant
-    ):
+    async def test_update_user_success(self, async_client: AsyncClient, admin_headers, test_tenant):
         """Test updating user successfully"""
         user_data = {
             "username": "updatetest",
@@ -255,9 +241,7 @@ class TestUserManagement:
         assert data["last_name"] == "Name"
         assert data["role"] == "tenant_admin"
 
-    async def test_update_user_not_found(
-        self, async_client: AsyncClient, admin_headers
-    ):
+    async def test_update_user_not_found(self, async_client: AsyncClient, admin_headers):
         """Test updating non-existent user"""
         response = await async_client.put(
             "/v1/users/nonexistent", json={"first_name": "Test"}, headers=admin_headers
@@ -293,9 +277,7 @@ class TestUserManagement:
         assert response.status_code == 200
         assert "Password changed successfully" in response.json()["message"]
 
-    async def test_toggle_user_status(
-        self, async_client: AsyncClient, admin_headers, test_tenant
-    ):
+    async def test_toggle_user_status(self, async_client: AsyncClient, admin_headers, test_tenant):
         """Test toggling user active status"""
         user_data = {
             "username": "toggletest",
@@ -321,9 +303,7 @@ class TestUserManagement:
         assert response.status_code == 200
         assert response.json()["is_active"] is False
 
-    async def test_delete_user(
-        self, async_client: AsyncClient, admin_headers, test_tenant
-    ):
+    async def test_delete_user(self, async_client: AsyncClient, admin_headers, test_tenant):
         """Test deleting user"""
         user_data = {
             "username": "deletetest",
@@ -340,16 +320,12 @@ class TestUserManagement:
         )
         user_id = create_response.json()["user_id"]
 
-        response = await async_client.delete(
-            f"/v1/users/{user_id}", headers=admin_headers
-        )
+        response = await async_client.delete(f"/v1/users/{user_id}", headers=admin_headers)
 
         assert response.status_code == 200
         assert "User deleted successfully" in response.json()["message"]
 
-        get_response = await async_client.get(
-            f"/v1/users/{user_id}", headers=admin_headers
-        )
+        get_response = await async_client.get(f"/v1/users/{user_id}", headers=admin_headers)
         assert get_response.status_code == 404
 
     async def test_cannot_delete_self(

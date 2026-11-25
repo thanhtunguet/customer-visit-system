@@ -56,13 +56,9 @@ class FaceCropper:
         """
         # Load configuration from environment with fallbacks
         self.min_face_size = min_face_size or int(os.getenv("MIN_FACE_SIZE", "40"))
-        self.crop_margin_pct = crop_margin_pct or float(
-            os.getenv("CROP_MARGIN_PCT", "0.15")
-        )
+        self.crop_margin_pct = crop_margin_pct or float(os.getenv("CROP_MARGIN_PCT", "0.15"))
         self.target_size = target_size or int(os.getenv("TARGET_SIZE", "224"))
-        self.max_face_ratio = max_face_ratio or float(
-            os.getenv("MAX_FACE_RATIO", "0.6")
-        )
+        self.max_face_ratio = max_face_ratio or float(os.getenv("MAX_FACE_RATIO", "0.6"))
         self.preserve_aspect = (
             preserve_aspect
             if preserve_aspect is not None
@@ -70,15 +66,11 @@ class FaceCropper:
         )
 
         # Parse primary face strategy
-        strategy_str = primary_face_strategy or os.getenv(
-            "PRIMARY_FACE_STRATEGY", "best_quality"
-        )
+        strategy_str = primary_face_strategy or os.getenv("PRIMARY_FACE_STRATEGY", "best_quality")
         try:
             self.primary_face_strategy = PrimaryFaceStrategy(strategy_str)
         except ValueError:
-            logger.warning(
-                f"Invalid primary face strategy: {strategy_str}, using 'best_quality'"
-            )
+            logger.warning(f"Invalid primary face strategy: {strategy_str}, using 'best_quality'")
             self.primary_face_strategy = PrimaryFaceStrategy.BEST_QUALITY
 
         logger.info(
@@ -88,9 +80,7 @@ class FaceCropper:
             f"preserve_aspect={self.preserve_aspect}"
         )
 
-    def crop_face(
-        self, image: np.ndarray, face_info: Dict, debug: bool = False
-    ) -> Dict:
+    def crop_face(self, image: np.ndarray, face_info: Dict, debug: bool = False) -> Dict:
         """
         Crop a single face from image with enhanced handling
 
@@ -152,7 +142,11 @@ class FaceCropper:
             raise ValueError("No faces provided for cropping")
 
         if len(faces) == 1:
-            return self.crop_face(image, faces[0], debug)
+            result = self.crop_face(image, faces[0], debug)
+            result["total_faces"] = 1
+            result["selection_strategy"] = self.primary_face_strategy.value
+            result["selected_face_index"] = 0
+            return result
 
         # Select primary face using configured strategy
         primary_face = self._select_primary_face(image, faces)
@@ -256,9 +250,7 @@ class FaceCropper:
             "debug_info": debug_info,
         }
 
-    def _crop_standard_face(
-        self, image: np.ndarray, bbox: List[int], debug: bool
-    ) -> Dict:
+    def _crop_standard_face(self, image: np.ndarray, bbox: List[int], debug: bool) -> Dict:
         """Handle normal-sized faces with standard margin"""
         x, y, w, h = bbox
         img_h, img_w = image.shape[:2]
@@ -343,8 +335,7 @@ class FaceCropper:
                 face_center_x = x + w / 2
                 face_center_y = y + h / 2
                 return (
-                    (face_center_x - img_center_x) ** 2
-                    + (face_center_y - img_center_y) ** 2
+                    (face_center_x - img_center_x) ** 2 + (face_center_y - img_center_y) ** 2
                 ) ** 0.5
 
             return min(faces, key=distance_from_center)

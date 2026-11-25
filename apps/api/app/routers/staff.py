@@ -14,10 +14,16 @@ from ..core.milvus_client import milvus_client
 from ..core.minio_client import minio_client
 from ..core.security import get_current_user
 from ..models.database import Staff, StaffFaceImage
-from ..schemas import (FaceRecognitionTestRequest, FaceRecognitionTestResponse,
-                       StaffCreate, StaffFaceImageBulkCreate,
-                       StaffFaceImageCreate, StaffFaceImageResponse,
-                       StaffResponse, StaffWithFacesResponse)
+from ..schemas import (
+    FaceRecognitionTestRequest,
+    FaceRecognitionTestResponse,
+    StaffCreate,
+    StaffFaceImageBulkCreate,
+    StaffFaceImageCreate,
+    StaffFaceImageResponse,
+    StaffResponse,
+    StaffWithFacesResponse,
+)
 from ..services.face_processing_service import face_processing_service
 from ..services.face_service import staff_service
 
@@ -32,9 +38,7 @@ async def list_staff(
 ):
     await db.set_tenant_context(db_session, user["tenant_id"])
 
-    result = await db_session.execute(
-        select(Staff).where(Staff.tenant_id == user["tenant_id"])
-    )
+    result = await db_session.execute(select(Staff).where(Staff.tenant_id == user["tenant_id"]))
     staff_members = result.scalars().all()
     return staff_members
 
@@ -48,9 +52,7 @@ async def create_staff(
     await db.set_tenant_context(db_session, user["tenant_id"])
 
     # Create staff member (ID will be auto-generated)
-    new_staff = Staff(
-        tenant_id=user["tenant_id"], name=staff.name, site_id=staff.site_id
-    )
+    new_staff = Staff(tenant_id=user["tenant_id"], name=staff.name, site_id=staff.site_id)
     db_session.add(new_staff)
     await db_session.commit()
     await db_session.refresh(new_staff)
@@ -79,9 +81,7 @@ async def get_staff_member(
     await db.set_tenant_context(db_session, user["tenant_id"])
 
     result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     staff_member = result.scalar_one_or_none()
     if not staff_member:
@@ -100,9 +100,7 @@ async def update_staff(
     await db.set_tenant_context(db_session, user["tenant_id"])
 
     result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     staff_member = result.scalar_one_or_none()
     if not staff_member:
@@ -139,9 +137,7 @@ async def delete_staff(
     await db.set_tenant_context(db_session, user["tenant_id"])
 
     result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     staff_member = result.scalar_one_or_none()
     if not staff_member:
@@ -174,9 +170,7 @@ async def get_staff_face_images(
 
     # Verify staff exists
     staff_result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     if not staff_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Staff member not found")
@@ -205,9 +199,7 @@ async def get_staff_face_images(
             "image_path": img.image_path,
             "is_primary": img.is_primary,
             "created_at": img.created_at,
-            "face_landmarks": (
-                json.loads(img.face_landmarks) if img.face_landmarks else None
-            ),
+            "face_landmarks": (json.loads(img.face_landmarks) if img.face_landmarks else None),
         }
         response_images.append(StaffFaceImageResponse(**response_data))
 
@@ -225,9 +217,7 @@ async def get_staff_with_faces(
 
     # Get staff member
     staff_result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     staff = staff_result.scalar_one_or_none()
     if not staff:
@@ -257,9 +247,7 @@ async def get_staff_with_faces(
             "image_path": img.image_path,
             "is_primary": img.is_primary,
             "created_at": img.created_at,
-            "face_landmarks": (
-                json.loads(img.face_landmarks) if img.face_landmarks else None
-            ),
+            "face_landmarks": (json.loads(img.face_landmarks) if img.face_landmarks else None),
         }
         response_images.append(StaffFaceImageResponse(**response_data))
 
@@ -288,9 +276,7 @@ async def upload_staff_face_image(
 
     # Verify staff exists
     staff_result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     if not staff_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Staff member not found")
@@ -385,9 +371,7 @@ async def upload_staff_face_image(
             "is_primary": face_image.is_primary,
             "created_at": face_image.created_at,
             "face_landmarks": (
-                json.loads(face_image.face_landmarks)
-                if face_image.face_landmarks
-                else None
+                json.loads(face_image.face_landmarks) if face_image.face_landmarks else None
             ),
         }
 
@@ -400,9 +384,7 @@ async def upload_staff_face_image(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post(
-    "/staff/{staff_id:int}/faces/bulk", response_model=List[StaffFaceImageResponse]
-)
+@router.post("/staff/{staff_id:int}/faces/bulk", response_model=List[StaffFaceImageResponse])
 async def upload_multiple_staff_face_images(
     staff_id: int,
     face_data: StaffFaceImageBulkCreate,
@@ -414,9 +396,7 @@ async def upload_multiple_staff_face_images(
 
     # Verify staff exists
     staff_result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     if not staff_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Staff member not found")
@@ -426,9 +406,7 @@ async def upload_multiple_staff_face_images(
 
     # Limit batch size to prevent timeouts
     if len(face_data.images) > 10:
-        raise HTTPException(
-            status_code=400, detail="Maximum 10 images allowed per batch"
-        )
+        raise HTTPException(status_code=400, detail="Maximum 10 images allowed per batch")
 
     uploaded_images = []
     errors = []
@@ -466,12 +444,10 @@ async def upload_multiple_staff_face_images(
                     )
 
                 # Process face image
-                processing_result = (
-                    await face_processing_service.process_staff_face_image(
-                        base64_image=image_data.image_data,
-                        tenant_id=user["tenant_id"],
-                        staff_id=staff_id,
-                    )
+                processing_result = await face_processing_service.process_staff_face_image(
+                    base64_image=image_data.image_data,
+                    tenant_id=user["tenant_id"],
+                    staff_id=staff_id,
                 )
 
                 if not processing_result["success"]:
@@ -506,8 +482,7 @@ async def upload_multiple_staff_face_images(
 
         # Process all images concurrently
         processing_tasks = [
-            process_single_image(i, image_data)
-            for i, image_data in enumerate(face_data.images)
+            process_single_image(i, image_data) for i, image_data in enumerate(face_data.images)
         ]
 
         results = await asyncio.gather(*processing_tasks, return_exceptions=True)
@@ -586,9 +561,7 @@ async def upload_multiple_staff_face_images(
                 "is_primary": face_image.is_primary,
                 "created_at": face_image.created_at,
                 "face_landmarks": (
-                    json.loads(face_image.face_landmarks)
-                    if face_image.face_landmarks
-                    else None
+                    json.loads(face_image.face_landmarks) if face_image.face_landmarks else None
                 ),
             }
 
@@ -604,9 +577,7 @@ async def upload_multiple_staff_face_images(
             )
 
         if errors:
-            logger.warning(
-                f"Bulk upload completed with errors for staff {staff_id}: {errors}"
-            )
+            logger.warning(f"Bulk upload completed with errors for staff {staff_id}: {errors}")
 
         return uploaded_images
 
@@ -652,9 +623,7 @@ async def delete_staff_face_image(
 
         try:
             # Delete from MinIO
-            minio_success = await minio_client.delete_file(
-                "faces-derived", face_image.image_path
-            )
+            minio_success = await minio_client.delete_file("faces-derived", face_image.image_path)
             if not minio_success:
                 logger.warning(f"Failed to delete MinIO file: {face_image.image_path}")
         except Exception as e:
@@ -671,8 +640,7 @@ async def delete_staff_face_image(
                     and_(
                         StaffFaceImage.tenant_id == user["tenant_id"],
                         StaffFaceImage.staff_id == staff_id,
-                        StaffFaceImage.image_id
-                        != image_id,  # Exclude the one being deleted
+                        StaffFaceImage.image_id != image_id,  # Exclude the one being deleted
                     )
                 )
             )
@@ -731,9 +699,7 @@ async def recalculate_face_embedding(
 
     try:
         # Download image from MinIO
-        image_data = await minio_client.download_file(
-            "faces-derived", face_image.image_path
-        )
+        image_data = await minio_client.download_file("faces-derived", face_image.image_path)
 
         # Convert to base64 for processing
         import base64
@@ -783,14 +749,10 @@ async def recalculate_face_embedding(
         raise
     except Exception as e:
         logger.error(f"Failed to recalculate face embedding: {e}")
-        raise HTTPException(
-            status_code=500, detail="Failed to recalculate face embedding"
-        )
+        raise HTTPException(status_code=500, detail="Failed to recalculate face embedding")
 
 
-@router.post(
-    "/staff/{staff_id:int}/test-recognition", response_model=FaceRecognitionTestResponse
-)
+@router.post("/staff/{staff_id:int}/test-recognition", response_model=FaceRecognitionTestResponse)
 async def test_face_recognition(
     staff_id: int,
     test_data: FaceRecognitionTestRequest,
@@ -802,9 +764,7 @@ async def test_face_recognition(
 
     # Verify staff exists
     staff_result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     staff = staff_result.scalar_one_or_none()
     if not staff:
@@ -865,9 +825,7 @@ async def test_face_recognition(
         raise HTTPException(status_code=500, detail="Recognition test failed")
 
 
-@router.post(
-    "/staff/{staff_id:int}/faces/enhanced-upload", response_model=StaffFaceImageResponse
-)
+@router.post("/staff/{staff_id:int}/faces/enhanced-upload", response_model=StaffFaceImageResponse)
 async def enhanced_upload_staff_face_image(
     staff_id: int,
     face_data: StaffFaceImageCreate,
@@ -879,9 +837,7 @@ async def enhanced_upload_staff_face_image(
 
     # Verify staff exists
     staff_result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     if not staff_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Staff member not found")
@@ -896,9 +852,7 @@ async def enhanced_upload_staff_face_image(
         image_bytes = base64.b64decode(face_data.image_data.split(",")[-1])
 
         # Process with enhanced pipeline
-        result = await enhanced_face_processor.process_staff_image(
-            image_bytes, staff_id
-        )
+        result = await enhanced_face_processor.process_staff_image(image_bytes, staff_id)
 
         if not result["success"]:
             # Return detailed error information
@@ -913,7 +867,9 @@ async def enhanced_upload_staff_face_image(
             )
 
         # Upload processed image to MinIO
-        image_filename = f"staff/{user['tenant_id']}/{staff_id}/{result['processing_info']['image_id']}.jpg"
+        image_filename = (
+            f"staff/{user['tenant_id']}/{staff_id}/{result['processing_info']['image_id']}.jpg"
+        )
 
         # Get the processed face crop for storage
         face_crop_b64 = result.get("face_crop_b64")
@@ -985,9 +941,7 @@ async def enhanced_upload_staff_face_image(
             "is_primary": face_image.is_primary,
             "created_at": face_image.created_at,
             "face_landmarks": (
-                json.loads(face_image.face_landmarks)
-                if face_image.face_landmarks
-                else None
+                json.loads(face_image.face_landmarks) if face_image.face_landmarks else None
             ),
             # Add enhanced processing information
             "processing_info": {
@@ -1005,9 +959,7 @@ async def enhanced_upload_staff_face_image(
         raise
     except Exception as e:
         logger.error(f"Enhanced face image upload failed for staff {staff_id}: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Enhanced processing failed: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Enhanced processing failed: {str(e)}")
 
 
 @router.post("/staff/{staff_id:int}/quality-assessment")
@@ -1022,9 +974,7 @@ async def assess_face_image_quality(
 
     # Verify staff exists
     staff_result = await db_session.execute(
-        select(Staff).where(
-            and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id)
-        )
+        select(Staff).where(and_(Staff.tenant_id == user["tenant_id"], Staff.staff_id == staff_id))
     )
     if not staff_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Staff member not found")
@@ -1055,6 +1005,4 @@ async def assess_face_image_quality(
 
     except Exception as e:
         logger.error(f"Quality assessment failed for staff {staff_id}: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Quality assessment failed: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Quality assessment failed: {str(e)}")

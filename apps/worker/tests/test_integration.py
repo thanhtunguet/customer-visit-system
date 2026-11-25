@@ -10,6 +10,25 @@ import numpy as np
 import pytest
 
 from apps.worker.app.main import WorkerConfig, main
+from apps.worker.app.webrtc_streamer import WebRTCStreamer
+from apps.worker.app.worker_client import WorkerClient
+
+
+@pytest.fixture(autouse=True)
+def mock_worker_registration_and_signaling():
+    async def initialize_worker(client):
+        client.worker_id = "worker-test"
+        client.assigned_camera_id = 1
+        client.access_token = "test-token"
+        client.http_client = AsyncMock()
+        response = MagicMock()
+        response.json.return_value = {"assigned_camera_id": 1}
+        response.raise_for_status = MagicMock()
+        client.http_client.post.return_value = response
+
+    with patch.object(WorkerClient, "initialize", new=initialize_worker):
+        with patch.object(WebRTCStreamer, "initialize", new=AsyncMock()):
+            yield
 
 
 @pytest.mark.asyncio
@@ -24,28 +43,27 @@ async def test_worker_main_function_mock_mode():
         "WORKER_FPS": "2",
         "API_URL": "http://test-api:8080",
         "TENANT_ID": "test-tenant",
-        "SITE_ID": "test-site",
+        "SITE_ID": "3",
         "CAMERA_ID": "test-camera",
         "WORKER_API_KEY": "test-key",
         "LOG_LEVEL": "INFO",
     }
 
     with patch.dict(os.environ, test_env):
+        config = WorkerConfig()
         # Patch the config to use test values
-        with patch("apps.worker.app.main.config") as mock_config:
-            config = WorkerConfig()
+        with patch("apps.worker.app.main.config", config):
             config.mock_mode = True
             config.detector_type = "mock"
             config.embedder_type = "mock"
             config.worker_fps = 2
             config.api_url = "http://test-api:8080"
             config.tenant_id = "test-tenant"
-            config.site_id = "test-site"
+            config.site_id = 1
             config.camera_id = "test-camera"
             config.worker_api_key = "test-key"
             config.log_level = "INFO"
             config.max_api_retries = 1
-            mock_config.return_value = config
 
             # Mock HTTP client
             with patch("httpx.AsyncClient") as mock_client:
@@ -94,9 +112,7 @@ async def test_worker_main_function_mock_mode():
                     pass
 
                 # Verify that API calls were made
-                assert (
-                    mock_client_instance.post.call_count >= 2
-                )  # At least auth + face event
+                assert mock_client_instance.post.call_count >= 2  # At least auth + face event
 
                 # Check that authentication was called
                 auth_calls = [
@@ -122,7 +138,7 @@ async def test_worker_configuration_loading():
     test_env = {
         "API_URL": "http://custom-api:9090",
         "TENANT_ID": "custom-tenant",
-        "SITE_ID": "custom-site",
+        "SITE_ID": "3",
         "CAMERA_ID": "custom-camera",
         "WORKER_API_KEY": "custom-key",
         "DETECTOR_TYPE": "yunet",
@@ -147,8 +163,8 @@ async def test_worker_configuration_loading():
 
         assert config.api_url == "http://custom-api:9090"
         assert config.tenant_id == "custom-tenant"
-        assert config.site_id == "custom-site"
-        assert config.camera_id == "custom-camera"
+        assert config.site_id == 3
+        assert config.camera_id is None
         assert config.worker_api_key == "custom-key"
         assert config.detector_type == "yunet"
         assert config.embedder_type == "insightface"
@@ -206,15 +222,15 @@ def test_worker_config_defaults():
         # Check defaults
         assert config.api_url == "http://localhost:8080"
         assert config.tenant_id == "t-dev"
-        assert config.site_id == "s-1"
-        assert config.camera_id == "c-1"
-        assert config.worker_api_key == "dev-api-key"
+        assert config.site_id == 1
+        assert config.camera_id is None
+        assert config.worker_api_key == "dev-secret"
         assert config.detector_type == "yunet"
         assert config.embedder_type == "insightface"
         assert config.worker_fps == 5
-        assert config.confidence_threshold == 0.7
-        assert config.staff_match_threshold == 0.8
-        assert config.mock_mode is True  # Default for safety
+        assert config.confidence_threshold == 0.6
+        assert config.staff_match_threshold == 0.75
+        assert config.mock_mode is False
         assert config.rtsp_url == ""
         assert config.usb_camera == 0
         assert config.frame_width == 640
@@ -271,11 +287,8 @@ async def test_worker_graceful_shutdown():
         await worker.shutdown()
 
         # Verify cleanup
-        assert (
-            worker.queue_processor_task.cancelled()
-            or worker.queue_processor_task.done()
-        )
-        mock_client_instance.aclose.assert_called_once()
+        assert worker.queue_processor_task.cancelled() or worker.queue_processor_task.done()
+        mock_client_instance.aclose.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -350,11 +363,13 @@ async def test_end_to_end_face_processing():
 
             # Verify event structure
             last_call = face_event_calls[-1]
-            event_data = last_call.kwargs["json"]
+            import json
+
+            event_data = json.loads(last_call.kwargs["data"]["event_data"])
 
             assert event_data["tenant_id"] == config.tenant_id
             assert event_data["site_id"] == config.site_id
-            assert event_data["camera_id"] == config.camera_id
+            assert event_data["camera_id"] == 1
             assert len(event_data["embedding"]) == 512
             assert len(event_data["bbox"]) == 4
             assert "confidence" in event_data

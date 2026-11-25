@@ -55,9 +55,7 @@ class WorkerShutdownService:
                 # Find the worker
                 from sqlalchemy import select
 
-                result = await db.execute(
-                    select(Worker).where(Worker.worker_id == worker_id)
-                )
+                result = await db.execute(select(Worker).where(Worker.worker_id == worker_id))
                 worker = result.scalar_one_or_none()
                 if not worker:
                     return {"success": False, "error": "Worker not found"}
@@ -187,9 +185,7 @@ class WorkerShutdownService:
         async with get_db_session() as db:
             from sqlalchemy import select
 
-            result = await db.execute(
-                select(Worker).where(Worker.worker_id == worker_id)
-            )
+            result = await db.execute(select(Worker).where(Worker.worker_id == worker_id))
             worker = result.scalar_one_or_none()
             if worker:
                 worker.status = "offline"
@@ -200,17 +196,14 @@ class WorkerShutdownService:
                 # Broadcast worker update with task manager
                 try:
                     from ..core.task_manager import create_broadcast_task
-                    from ..routers.workers import \
-                        broadcast_worker_status_update
+                    from ..routers.workers import broadcast_worker_status_update
 
                     create_broadcast_task(
                         broadcast_worker_status_update(worker, worker.tenant_id),
                         name=f"shutdown_broadcast_{worker_id}",
                     )
                 except Exception as broadcast_error:
-                    logger.error(
-                        f"Error broadcasting worker shutdown update: {broadcast_error}"
-                    )
+                    logger.error(f"Error broadcasting worker shutdown update: {broadcast_error}")
 
                 logger.info(f"Worker {worker_id} shutdown completed gracefully")
 
@@ -236,9 +229,7 @@ class WorkerShutdownService:
         async with get_db_session() as db:
             from sqlalchemy import select
 
-            result = await db.execute(
-                select(Worker).where(Worker.worker_id == worker_id)
-            )
+            result = await db.execute(select(Worker).where(Worker.worker_id == worker_id))
             worker = result.scalar_one_or_none()
             if worker:
                 worker.status = "offline"
@@ -250,21 +241,16 @@ class WorkerShutdownService:
                 # Broadcast worker update for timeout with task manager
                 try:
                     from ..core.task_manager import create_broadcast_task
-                    from ..routers.workers import \
-                        broadcast_worker_status_update
+                    from ..routers.workers import broadcast_worker_status_update
 
                     create_broadcast_task(
                         broadcast_worker_status_update(worker, worker.tenant_id),
                         name=f"timeout_broadcast_{worker_id}",
                     )
                 except Exception as broadcast_error:
-                    logger.error(
-                        f"Error broadcasting worker timeout update: {broadcast_error}"
-                    )
+                    logger.error(f"Error broadcasting worker timeout update: {broadcast_error}")
 
-                logger.warning(
-                    f"Forced worker {worker_id} offline due to shutdown timeout"
-                )
+                logger.warning(f"Forced worker {worker_id} offline due to shutdown timeout")
 
         # Cleanup after delay
         await self._cleanup_shutdown_request(worker_id, delay=60)

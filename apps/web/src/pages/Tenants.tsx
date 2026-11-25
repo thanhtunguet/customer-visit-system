@@ -28,7 +28,7 @@ import { getApiErrorDetail } from './types';
 const { Title } = Typography;
 
 export const TenantsPage: React.FC = () => {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { tenants, loading, refreshTenants } = useTenants();
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
@@ -98,11 +98,11 @@ export const TenantsPage: React.FC = () => {
   };
 
   const handleSubmit = async (values: TenantCreate) => {
-    await saveTenantMutation.mutateAsync(values);
+    saveTenantMutation.mutate(values);
   };
 
-  const handleDelete = async (tenantId: string) => {
-    await deleteTenantMutation.mutateAsync(tenantId);
+  const handleDelete = (tenantId: string) => {
+    deleteTenantMutation.mutate(tenantId);
   };
 
   const handleToggleStatus = async (
@@ -112,7 +112,7 @@ export const TenantsPage: React.FC = () => {
     const newStatus = !currentStatus;
     const action = newStatus ? 'activate' : 'deactivate';
 
-    Modal.confirm({
+    modal.confirm({
       title: `${action.charAt(0).toUpperCase() + action.slice(1)} Tenant`,
       content: `Are you sure you want to ${action} this tenant? This will ${newStatus ? 'enable' : 'disable'} all operations for this tenant organization.`,
       okText: `Yes, ${action.charAt(0).toUpperCase() + action.slice(1)}`,

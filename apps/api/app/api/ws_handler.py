@@ -11,15 +11,27 @@ from uuid import uuid4
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from ..core.correlation import (get_or_create_correlation_id,
-                                get_structured_logger, set_correlation_id)
+from ..core.correlation import (
+    get_or_create_correlation_id,
+    get_structured_logger,
+    set_correlation_id,
+)
 from ..core.database import get_db
 from ..services.assignment_service import assignment_service
 from ..services.worker_registry import WorkerStatus, worker_registry
-from .ws_protocol import (AckMessage, CameraSource, EventMessage,
-                          HeartbeatMessage, IntentStatus, MessageType,
-                          RegisterMessage, SourceType, create_start_message,
-                          parse_message, serialize_message)
+from .ws_protocol import (
+    AckMessage,
+    CameraSource,
+    EventMessage,
+    HeartbeatMessage,
+    IntentStatus,
+    MessageType,
+    RegisterMessage,
+    SourceType,
+    create_start_message,
+    parse_message,
+    serialize_message,
+)
 
 logger = get_structured_logger(__name__)
 
@@ -153,9 +165,7 @@ class WorkerWebSocketHandler:
         finally:
             await self._cleanup_connection(worker_id, connection_id)
 
-    async def _handle_messages(
-        self, websocket: WebSocket, worker_id: str, connection_id: str
-    ):
+    async def _handle_messages(self, websocket: WebSocket, worker_id: str, connection_id: str):
         """Handle incoming messages from worker"""
         while True:
             try:
@@ -164,9 +174,7 @@ class WorkerWebSocketHandler:
                 message_dict = json.loads(data)
 
                 # Set correlation ID from message
-                correlation_id = message_dict.get(
-                    "correlation_id", get_or_create_correlation_id()
-                )
+                correlation_id = message_dict.get("correlation_id", get_or_create_correlation_id())
                 set_correlation_id(correlation_id)
 
                 # Parse message using Pydantic schemas
@@ -187,9 +195,7 @@ class WorkerWebSocketHandler:
                 await self._send_error(websocket, "Invalid JSON format")
 
             except Exception as e:
-                logger.error(
-                    "message_handling_error", worker_id=worker_id, error=str(e)
-                )
+                logger.error("message_handling_error", worker_id=worker_id, error=str(e))
                 await self._send_error(websocket, f"Message handling error: {str(e)}")
 
     async def _route_message(self, websocket: WebSocket, worker_id: str, message):
@@ -227,15 +233,11 @@ class WorkerWebSocketHandler:
                 worker_id=worker_id,
                 tenant_id=message.labels.get("tenant_id") if message.labels else None,
                 hostname=(
-                    message.labels.get("hostname", "unknown")
-                    if message.labels
-                    else "unknown"
+                    message.labels.get("hostname", "unknown") if message.labels else "unknown"
                 ),
                 ip_address=message.labels.get("ip_address") if message.labels else None,
                 worker_name=(
-                    message.labels.get("worker_name", worker_id)
-                    if message.labels
-                    else worker_id
+                    message.labels.get("worker_name", worker_id) if message.labels else worker_id
                 ),
                 worker_version=message.version,
                 capabilities=json.dumps(message.capacity) if message.capacity else None,
@@ -329,9 +331,7 @@ class WorkerWebSocketHandler:
                 correlation_id=correlation_id,
             )
 
-    async def _handle_ack(
-        self, websocket: WebSocket, worker_id: str, message: AckMessage
-    ):
+    async def _handle_ack(self, websocket: WebSocket, worker_id: str, message: AckMessage):
         """Handle ACK message for intent tracking"""
         correlation_id = message.correlation_id or get_or_create_correlation_id()
 
@@ -347,9 +347,7 @@ class WorkerWebSocketHandler:
                 correlation_id=correlation_id,
             )
 
-    async def _handle_event(
-        self, websocket: WebSocket, worker_id: str, message: EventMessage
-    ):
+    async def _handle_event(self, websocket: WebSocket, worker_id: str, message: EventMessage):
         """Handle EVENT message from worker"""
         correlation_id = message.correlation_id or get_or_create_correlation_id()
 
@@ -394,9 +392,7 @@ class WorkerWebSocketHandler:
         if rtsp_url:
             source = CameraSource(type=SourceType.RTSP, rtsp_url=rtsp_url)
         else:
-            source = CameraSource(
-                type=SourceType.WEBCAM, device_index=device_index or 0
-            )
+            source = CameraSource(type=SourceType.WEBCAM, device_index=device_index or 0)
 
         # Create START message
         message = create_start_message(

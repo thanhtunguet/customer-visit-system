@@ -15,8 +15,14 @@ try:
         warnings.filterwarnings(
             "ignore", category=UserWarning, message="pkg_resources is deprecated.*"
         )
-        from pymilvus import (Collection, CollectionSchema, DataType,
-                              FieldSchema, connections, utility)
+        from pymilvus import (
+            Collection,
+            CollectionSchema,
+            DataType,
+            FieldSchema,
+            connections,
+            utility,
+        )
     MILVUS_AVAILABLE = True
 except Exception as e:
     logger.warning(f"Milvus not available: {e}. Using mock implementation.")
@@ -111,9 +117,7 @@ class MilvusClient:
             milvus_user = os.getenv("MILVUS_USER")
             milvus_password = os.getenv("MILVUS_PASSWORD")
             if milvus_user and milvus_password:
-                connect_params.update(
-                    {"user": milvus_user, "password": milvus_password}
-                )
+                connect_params.update({"user": milvus_user, "password": milvus_password})
                 logger.info(
                     f"Connecting to Milvus at {settings.milvus_host}:{settings.milvus_port} with authentication"
                 )
@@ -135,9 +139,7 @@ class MilvusClient:
                 f"Successfully connected to Milvus at {settings.milvus_host}:{settings.milvus_port}"
             )
         except Exception as e:
-            logger.error(
-                f"Failed to connect to Milvus: {e}. Using mock implementation."
-            )
+            logger.error(f"Failed to connect to Milvus: {e}. Using mock implementation.")
             self.collection = Collection("mock_collection")
             self.is_connected = False
 
@@ -204,17 +206,13 @@ class MilvusClient:
             FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=512),
             FieldSchema(name="created_at", dtype=DataType.INT64),
         ]
-        schema = CollectionSchema(
-            expected_fields, description="Face embeddings for recognition"
-        )
+        schema = CollectionSchema(expected_fields, description="Face embeddings for recognition")
 
         # Check if collection exists
         if utility.has_collection(self.collection_name, using=self.connection_alias):
             try:
                 # Load existing collection and check its schema
-                existing_collection = Collection(
-                    self.collection_name, using=self.connection_alias
-                )
+                existing_collection = Collection(self.collection_name, using=self.connection_alias)
                 existing_fields = existing_collection.schema.fields
 
                 # Get field names from existing schema
@@ -230,17 +228,13 @@ class MilvusClient:
                     logger.info(f"Expected fields: {expected_field_names}")
 
                     # Drop the existing collection
-                    utility.drop_collection(
-                        self.collection_name, using=self.connection_alias
-                    )
+                    utility.drop_collection(self.collection_name, using=self.connection_alias)
                     logger.info(f"Dropped existing collection: {self.collection_name}")
                 else:
                     # Schema matches, use existing collection
                     self.collection = existing_collection
                     self.collection.load()
-                    logger.info(
-                        f"Using existing Milvus collection: {self.collection_name}"
-                    )
+                    logger.info(f"Using existing Milvus collection: {self.collection_name}")
                     return
 
             except Exception as e:
@@ -248,9 +242,7 @@ class MilvusClient:
                     f"Error checking existing collection schema: {e}. Dropping and recreating..."
                 )
                 try:
-                    utility.drop_collection(
-                        self.collection_name, using=self.connection_alias
-                    )
+                    utility.drop_collection(self.collection_name, using=self.connection_alias)
                 except Exception:
                     pass  # Collection might not exist or be accessible
 
@@ -281,12 +273,8 @@ class MilvusClient:
             return
 
         try:
-            if utility.has_collection(
-                self.collection_name, using=self.connection_alias
-            ):
-                utility.drop_collection(
-                    self.collection_name, using=self.connection_alias
-                )
+            if utility.has_collection(self.collection_name, using=self.connection_alias):
+                utility.drop_collection(self.collection_name, using=self.connection_alias)
                 logger.info(f"Dropped collection: {self.collection_name}")
 
             await self._ensure_collection_exists()
@@ -395,17 +383,13 @@ class MilvusClient:
                         f"Valid match: {person_type} {person_id} with similarity {similarity_score:.3f}"
                     )
                 else:
-                    logger.debug(
-                        f"Below threshold match: {similarity_score:.3f} < {threshold}"
-                    )
+                    logger.debug(f"Below threshold match: {similarity_score:.3f} < {threshold}")
 
         # Sort by similarity and limit results
         matches.sort(key=lambda x: x["similarity"], reverse=True)
         final_matches = matches[:limit]
 
-        logger.info(
-            f"Returning {len(final_matches)} filtered matches (threshold >= {threshold})"
-        )
+        logger.info(f"Returning {len(final_matches)} filtered matches (threshold >= {threshold})")
         for match in final_matches:
             logger.info(
                 f"  - {match['person_type']} {match['person_id']}: {match['similarity']:.3f}"
@@ -432,9 +416,7 @@ class MilvusClient:
 
         try:
             # Query for primary keys of matching records - convert IDs to strings for VARCHAR schema
-            query_expr = (
-                f'tenant_id == "{str(tenant_id)}" && person_id == "{str(person_id)}"'
-            )
+            query_expr = f'tenant_id == "{str(tenant_id)}" && person_id == "{str(person_id)}"'
             if person_type:
                 query_expr += f' && person_type == "{person_type}"'
 
@@ -443,9 +425,7 @@ class MilvusClient:
                 # Prefer query API to fetch primary keys
                 rows = self.collection.query(expr=query_expr, output_fields=["id"])  # type: ignore[attr-defined]
             except Exception as e:
-                logger.warning(
-                    f"Milvus query not available or failed during delete lookup: {e}"
-                )
+                logger.warning(f"Milvus query not available or failed during delete lookup: {e}")
 
             primary_keys: List[int] = []
             if rows:

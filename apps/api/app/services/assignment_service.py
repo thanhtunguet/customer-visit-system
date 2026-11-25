@@ -11,8 +11,7 @@ from uuid import uuid4
 from sqlalchemy import and_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..core.correlation import (get_or_create_correlation_id,
-                                get_structured_logger)
+from ..core.correlation import get_or_create_correlation_id, get_structured_logger
 from ..models.database import Camera, CameraSession
 from .worker_registry import WorkerStatus, worker_registry
 
@@ -101,9 +100,7 @@ class AssignmentService:
 
         # Try to acquire lease for each candidate
         for camera in candidates:
-            session = await self._try_acquire_lease(
-                db, camera.camera_id, worker_id, correlation_id
-            )
+            session = await self._try_acquire_lease(db, camera.camera_id, worker_id, correlation_id)
             if session:
                 # Update worker registry
                 worker.camera_id = camera.camera_id
@@ -235,20 +232,14 @@ class AssignmentService:
             )
             return None
 
-    async def _get_or_create_session(
-        self, db: AsyncSession, camera_id: int
-    ) -> CameraSession:
+    async def _get_or_create_session(self, db: AsyncSession, camera_id: int) -> CameraSession:
         """Get existing session or create new one"""
-        result = await db.execute(
-            select(CameraSession).where(CameraSession.camera_id == camera_id)
-        )
+        result = await db.execute(select(CameraSession).where(CameraSession.camera_id == camera_id))
         session = result.scalar_one_or_none()
 
         if session is None:
             # Get camera info for tenant/site
-            camera_result = await db.execute(
-                select(Camera).where(Camera.camera_id == camera_id)
-            )
+            camera_result = await db.execute(select(Camera).where(Camera.camera_id == camera_id))
             camera = camera_result.scalar_one()
 
             # Create new session
@@ -284,9 +275,7 @@ class AssignmentService:
                     "generation": generation,
                     "camera_name": camera.name,
                     "source": {
-                        "type": (
-                            camera.camera_type.value if camera.camera_type else "webcam"
-                        ),
+                        "type": (camera.camera_type.value if camera.camera_type else "webcam"),
                         "rtsp_url": camera.rtsp_url,
                         "device_index": camera.device_index,
                     },
@@ -342,9 +331,7 @@ class AssignmentService:
                             CameraSession.generation == generation,
                         )
                     )
-                    .values(
-                        lease_expires_at=new_expires_at, updated_at=datetime.utcnow()
-                    )
+                    .values(lease_expires_at=new_expires_at, updated_at=datetime.utcnow())
                 )
 
                 if result.rowcount > 0:
@@ -373,9 +360,7 @@ class AssignmentService:
                     )
 
             except Exception as e:
-                results.append(
-                    {"camera_id": camera_id, "status": "error", "error": str(e)}
-                )
+                results.append({"camera_id": camera_id, "status": "error", "error": str(e)})
                 logger.error(
                     "lease_renewal_error",
                     camera_id=camera_id,

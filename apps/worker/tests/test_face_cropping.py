@@ -185,12 +185,8 @@ class TestFaceCropper:
         crop_bbox = result["crop_bbox"]
         assert crop_bbox[0] >= 0  # x >= 0
         assert crop_bbox[1] >= 0  # y >= 0
-        assert (
-            crop_bbox[0] + crop_bbox[2] <= sample_image.shape[1]
-        )  # x + w <= img_width
-        assert (
-            crop_bbox[1] + crop_bbox[3] <= sample_image.shape[0]
-        )  # y + h <= img_height
+        assert crop_bbox[0] + crop_bbox[2] <= sample_image.shape[1]  # x + w <= img_width
+        assert crop_bbox[1] + crop_bbox[3] <= sample_image.shape[0]  # y + h <= img_height
 
     def test_multiple_faces_largest_strategy(self, sample_image):
         """Test multiple face handling with LARGEST strategy"""
@@ -236,9 +232,7 @@ class TestFaceCropper:
         cropper = FaceCropper(primary_face_strategy="most_centered")
         result = cropper.crop_multiple_faces(sample_image, faces)
 
-        assert (
-            result["selected_face_index"] == 1
-        )  # Should select the most centered face
+        assert result["selected_face_index"] == 1  # Should select the most centered face
         assert result["selection_strategy"] == "most_centered"
 
     def test_multiple_faces_best_quality_strategy(self, sample_image):
@@ -349,7 +343,7 @@ class TestFaceCropper:
 
     def test_invalid_strategy_fallback(self):
         """Test handling of invalid primary face strategy"""
-        with patch("app.face_cropper.logger") as mock_logger:
+        with patch("apps.worker.app.face_cropper.logger") as mock_logger:
             cropper = FaceCropper(primary_face_strategy="invalid_strategy")
 
             # Should fallback to BEST_QUALITY
@@ -433,8 +427,8 @@ class TestFaceCropperIntegration:
     def test_huge_face_scenario(self):
         """Test face that occupies most of frame (webcam very close)"""
         image, face_info = self.create_synthetic_face_image(
-            0.8, "center"
-        )  # 80% of image
+            0.9, "center"
+        )  # Exceeds the 60% large-face threshold
 
         cropper = FaceCropper()
         result = cropper.crop_face(image, face_info, debug=True)
@@ -449,9 +443,7 @@ class TestFaceCropperIntegration:
 
     def test_tiny_face_scenario(self):
         """Test face that is very small in frame (webcam far away)"""
-        image, face_info = self.create_synthetic_face_image(
-            0.05, "center"
-        )  # 5% of image
+        image, face_info = self.create_synthetic_face_image(0.05, "center")  # 5% of image
 
         cropper = FaceCropper()
         result = cropper.crop_face(image, face_info, debug=True)

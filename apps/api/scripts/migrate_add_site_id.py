@@ -3,6 +3,7 @@
 Manual migration script to add site_id to users table
 Run this if alembic migrations aren't working
 """
+
 import asyncio
 import os
 import sys

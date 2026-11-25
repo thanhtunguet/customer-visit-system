@@ -81,10 +81,7 @@ class CameraManager:
         # Wait a moment to see if camera starts successfully
         await asyncio.sleep(1.0)
 
-        if (
-            camera_id in self.frame_buffers
-            and self.frame_buffers[camera_id] is not None
-        ):
+        if camera_id in self.frame_buffers and self.frame_buffers[camera_id] is not None:
             logger.info(f"Camera {camera_id} started successfully")
             return True
         else:
@@ -173,9 +170,7 @@ class CameraManager:
                 # Webcam
                 device_index = camera_config.get("device_index", 0)
                 cap = cv2.VideoCapture(device_index)
-                logger.info(
-                    f"Camera {camera_id}: Opening webcam device: {device_index}"
-                )
+                logger.info(f"Camera {camera_id}: Opening webcam device: {device_index}")
 
             if not cap or not cap.isOpened():
                 logger.error(f"Camera {camera_id}: Failed to open camera")
@@ -191,9 +186,7 @@ class CameraManager:
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
             cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # Minimize buffering
 
-            logger.info(
-                f"Camera {camera_id}: Configured for {width}x{height} at {fps} FPS"
-            )
+            logger.info(f"Camera {camera_id}: Configured for {width}x{height} at {fps} FPS")
 
             # Capture loop
             last_stats_update = time.time()

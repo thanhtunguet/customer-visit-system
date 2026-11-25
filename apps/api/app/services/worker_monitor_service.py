@@ -82,20 +82,14 @@ class WorkerMonitorService:
             async with db.get_session() as db_session:
                 # Get all workers that might need status updates
                 current_time = datetime.utcnow()
-                stale_threshold = current_time - timedelta(
-                    minutes=self.stale_threshold_minutes
-                )
-                offline_threshold = current_time - timedelta(
-                    minutes=self.offline_threshold_minutes
-                )
+                stale_threshold = current_time - timedelta(minutes=self.stale_threshold_minutes)
+                offline_threshold = current_time - timedelta(minutes=self.offline_threshold_minutes)
 
                 # Find workers that should be marked as stale or offline
                 from sqlalchemy import select
 
                 result = await db_session.execute(
-                    select(Worker).where(
-                        Worker.status.in_(["idle", "processing", "online"])
-                    )
+                    select(Worker).where(Worker.status.in_(["idle", "processing", "online"]))
                 )
                 workers = result.scalars().all()
 
@@ -159,17 +153,17 @@ class WorkerMonitorService:
             else:
                 logger.error("Error checking worker health: %s", e)
 
-    async def _broadcast_worker_updates(
-        self, workers_by_tenant: Dict[str, Set[str]], db_session
-    ):
+    async def _broadcast_worker_updates(self, workers_by_tenant: Dict[str, Set[str]], db_session):
         """Broadcast worker status updates via WebSocket"""
         try:
             # Import here to avoid circular imports
             import json
 
-            from ..routers.workers import (calculate_uptime_minutes,
-                                           connection_manager,
-                                           is_worker_healthy)
+            from ..routers.workers import (
+                calculate_uptime_minutes,
+                connection_manager,
+                is_worker_healthy,
+            )
 
             for tenant_id, worker_ids in workers_by_tenant.items():
                 # Get updated worker data
@@ -206,9 +200,7 @@ class WorkerMonitorService:
                         "site_id": worker.site_id,
                         "camera_id": worker.camera_id,
                         "last_heartbeat": (
-                            worker.last_heartbeat.isoformat()
-                            if worker.last_heartbeat
-                            else None
+                            worker.last_heartbeat.isoformat() if worker.last_heartbeat else None
                         ),
                         "last_error": worker.last_error,
                         "error_count": worker.error_count,
@@ -223,9 +215,7 @@ class WorkerMonitorService:
                     }
 
                     # Broadcast update
-                    await connection_manager.broadcast_worker_update(
-                        tenant_id, worker_data
-                    )
+                    await connection_manager.broadcast_worker_update(tenant_id, worker_data)
 
         except Exception as e:
             logger.error(f"Error broadcasting worker updates: {e}")
@@ -236,9 +226,7 @@ class WorkerMonitorService:
 
         async with db.get_session() as db_session:
             try:
-                threshold_time = datetime.utcnow() - timedelta(
-                    minutes=minutes_threshold
-                )
+                threshold_time = datetime.utcnow() - timedelta(minutes=minutes_threshold)
 
                 updated_count = 0
                 from sqlalchemy import and_, select
@@ -258,9 +246,7 @@ class WorkerMonitorService:
                     worker.camera_id = None  # Release camera
                     worker.updated_at = datetime.utcnow()
                     updated_count += 1
-                    logger.info(
-                        f"Cleaned up stale worker: {worker.worker_id} ({worker.hostname})"
-                    )
+                    logger.info(f"Cleaned up stale worker: {worker.worker_id} ({worker.hostname})")
 
                 if updated_count > 0:
                     await db_session.commit()

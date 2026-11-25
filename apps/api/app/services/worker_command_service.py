@@ -142,9 +142,7 @@ class WorkerCommandService:
 
         # Set custom timeout if provided
         if timeout_minutes and command_msg.created_at:
-            command_msg.expires_at = command_msg.created_at + timedelta(
-                minutes=timeout_minutes
-            )
+            command_msg.expires_at = command_msg.created_at + timedelta(minutes=timeout_minutes)
 
         # Add to worker queue (sorted by priority)
         if worker_id not in self.worker_queues:
@@ -170,9 +168,7 @@ class WorkerCommandService:
         )
         return command_id
 
-    def get_pending_commands(
-        self, worker_id: str, limit: int = 10
-    ) -> List[WorkerCommandMessage]:
+    def get_pending_commands(self, worker_id: str, limit: int = 10) -> List[WorkerCommandMessage]:
         """Get pending commands for a worker"""
 
         if worker_id not in self.worker_queues:
@@ -263,9 +259,7 @@ class WorkerCommandService:
         # Insert at front for retry
         self.worker_queues[worker_id].appendleft(command)
 
-        logger.info(
-            f"Command {command_id} queued for retry (attempt {command.retry_count + 1})"
-        )
+        logger.info(f"Command {command_id} queued for retry (attempt {command.retry_count + 1})")
         return True
 
     def get_command_status(self, command_id: str) -> Optional[WorkerCommandMessage]:
@@ -306,9 +300,7 @@ class WorkerCommandService:
         commands.sort(key=lambda x: x.created_at or datetime.min, reverse=True)
         return commands
 
-    def cancel_command(
-        self, command_id: str, reason: str = "Cancelled by admin"
-    ) -> bool:
+    def cancel_command(self, command_id: str, reason: str = "Cancelled by admin") -> bool:
         """Cancel a pending or active command"""
 
         command = self.active_commands.get(command_id)

@@ -1,17 +1,20 @@
 from datetime import datetime, timezone
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from common.models import FaceDetectedEvent
 
-from apps.api.app.services.face_service import (FaceMatchingService,
-                                                StaffService)
+from apps.api.app.services.face_service import FaceMatchingService, StaffService
+from common.models import FaceDetectedEvent
 
 
 @pytest.fixture
 def mock_db_session():
     """Mock database session"""
-    return AsyncMock()
+    session = AsyncMock()
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None
+    session.execute.return_value = result
+    return session
 
 
 @pytest.fixture
@@ -19,11 +22,12 @@ def face_event():
     """Sample face detection event"""
     return FaceDetectedEvent(
         tenant_id="t-test",
-        site_id="s-test",
-        camera_id="c-test",
+        site_id=1,
+        camera_id=1,
         timestamp=datetime.now(timezone.utc),
         embedding=[0.1] * 512,
         bbox=[10, 10, 100, 100],
+        confidence=0.95,
         is_staff_local=False,
     )
 
@@ -48,15 +52,24 @@ async def test_process_staff_face_event(mock_db_session, face_event):
 async def test_process_new_customer_face_event(mock_db_session, face_event):
     """Test processing a face event for new customer"""
     service = FaceMatchingService()
+    service.min_cluster_samples = 1
 
     # Mock Milvus to return no matches
     with patch(
-        "app.services.face_service.milvus_client.search_similar_faces", return_value=[]
+        "apps.api.app.services.face_service.milvus_client.search_similar_faces", return_value=[]
     ):
-        with patch("app.services.face_service.milvus_client.insert_embedding"):
-            result = await service.process_face_event(
-                event=face_event, db_session=mock_db_session, tenant_id="t-test"
-            )
+        with patch(
+            "apps.api.app.services.face_service.milvus_client.insert_embedding",
+            new=AsyncMock(return_value="ok"),
+        ):
+            with patch.object(
+                service, "_create_new_customer", new=AsyncMock(return_value="c_test")
+            ):
+                with patch.object(service, "_create_visit_record", new=AsyncMock(return_value=1)):
+                    with patch.object(service, "_update_customer_last_seen", new=AsyncMock()):
+                        result = await service.process_face_event(
+                            event=face_event, db_session=mock_db_session, tenant_id="t-test"
+                        )
 
     assert result["match"] == "new"
     assert result["person_id"].startswith("c_")
@@ -70,18 +83,24 @@ async def test_process_known_customer_face_event(mock_db_session, face_event):
     service = FaceMatchingService()
 
     # Mock Milvus to return a match
-    mock_matches = [
-        {"person_id": "c_existing", "person_type": "customer", "similarity": 0.85}
-    ]
+    mock_matches = [{"person_id": "c_existing", "person_type": "customer", "similarity": 0.85}]
 
     with patch(
-        "app.services.face_service.milvus_client.search_similar_faces",
+        "apps.api.app.services.face_service.milvus_client.search_similar_faces",
         return_value=mock_matches,
     ):
-        with patch("app.services.face_service.milvus_client.insert_embedding"):
-            result = await service.process_face_event(
-                event=face_event, db_session=mock_db_session, tenant_id="t-test"
-            )
+        with patch(
+            "apps.api.app.services.face_service.milvus_client.insert_embedding",
+            new=AsyncMock(return_value="ok"),
+        ):
+            with patch.object(
+                service, "_create_new_customer", new=AsyncMock(return_value="c_test")
+            ):
+                with patch.object(service, "_create_visit_record", new=AsyncMock(return_value=1)):
+                    with patch.object(service, "_update_customer_last_seen", new=AsyncMock()):
+                        result = await service.process_face_event(
+                            event=face_event, db_session=mock_db_session, tenant_id="t-test"
+                        )
 
     assert result["match"] == "known"
     assert result["person_id"] == "c_existing"
@@ -95,7 +114,10 @@ async def test_staff_enrollment(mock_db_session):
     service = StaffService()
     embedding = [0.1] * 512
 
-    with patch("app.services.face_service.milvus_client.insert_embedding"):
+    with patch(
+        "apps.api.app.services.face_service.milvus_client.insert_embedding",
+        new=AsyncMock(return_value="ok"),
+    ):
         await service.enroll_staff_member(
             db_session=mock_db_session,
             tenant_id="t-test",

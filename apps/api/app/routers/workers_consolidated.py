@@ -22,12 +22,12 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set
 
-from common.enums.worker import WorkerStatus
-from fastapi import (APIRouter, Depends, HTTPException, Request, WebSocket,
-                     WebSocketDisconnect)
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from common.enums.worker import WorkerStatus
 
 from ..core.database import get_db_session
 from ..core.security import get_current_user, verify_jwt
@@ -45,39 +45,23 @@ class UserInfo(BaseModel):
 
 
 class WorkerRegistrationRequest(BaseModel):
-    worker_id: Optional[str] = Field(
-        None, description="Preferred worker ID (from env or .env)"
-    )
+    worker_id: Optional[str] = Field(None, description="Preferred worker ID (from env or .env)")
     worker_name: str = Field(..., description="Human-readable worker name")
     hostname: str = Field(..., description="Worker hostname")
     worker_version: Optional[str] = Field(None, description="Worker version")
-    capabilities: Optional[Dict[str, Any]] = Field(
-        None, description="Worker capabilities"
-    )
-    site_id: Optional[int] = Field(
-        None, description="Site assignment for camera allocation"
-    )
-    is_reconnection: Optional[bool] = Field(
-        False, description="Flag indicating reconnection"
-    )
+    capabilities: Optional[Dict[str, Any]] = Field(None, description="Worker capabilities")
+    site_id: Optional[int] = Field(None, description="Site assignment for camera allocation")
+    is_reconnection: Optional[bool] = Field(False, description="Flag indicating reconnection")
 
 
 class WorkerHeartbeatRequest(BaseModel):
-    status: str = Field(
-        ..., description="Worker status: idle, processing, offline, error"
-    )
+    status: str = Field(..., description="Worker status: idle, processing, offline, error")
     faces_processed_count: Optional[int] = Field(
         0, description="Faces processed since last heartbeat"
     )
-    error_message: Optional[str] = Field(
-        None, description="Error message if status is error"
-    )
-    capabilities: Optional[Dict[str, Any]] = Field(
-        None, description="Updated capabilities"
-    )
-    current_camera_id: Optional[int] = Field(
-        None, description="Currently processing camera"
-    )
+    error_message: Optional[str] = Field(None, description="Error message if status is error")
+    capabilities: Optional[Dict[str, Any]] = Field(None, description="Updated capabilities")
+    current_camera_id: Optional[int] = Field(None, description="Currently processing camera")
 
     def get_status_enum(self) -> WorkerStatus:
         return WorkerStatus.from_string(self.status)
@@ -113,9 +97,7 @@ class WorkersListResponse(BaseModel):
 
 
 class CameraAssignmentRequest(BaseModel):
-    site_id: Optional[int] = Field(
-        None, description="Preferred site for camera assignment"
-    )
+    site_id: Optional[int] = Field(None, description="Preferred site for camera assignment")
 
 
 class CameraAssignmentResponse(BaseModel):
@@ -262,9 +244,7 @@ class WorkerService:
                 ip_address=ip_address,
                 worker_name=request.worker_name,
                 worker_version=request.worker_version,
-                capabilities=(
-                    json.dumps(request.capabilities) if request.capabilities else None
-                ),
+                capabilities=(json.dumps(request.capabilities) if request.capabilities else None),
                 status="online",
                 site_id=request.site_id,
                 last_heartbeat=datetime.utcnow(),
@@ -299,9 +279,7 @@ async def register_worker(
 
     current_user = UserInfo(**current_user_dict)
     if current_user.role not in ["worker", "system_admin", "tenant_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only workers or admins can register"
-        )
+        raise HTTPException(status_code=403, detail="Only workers or admins can register")
 
     client_ip = get_client_ip(request)
 
@@ -358,9 +336,7 @@ async def send_heartbeat(
         raise HTTPException(status_code=404, detail="Worker not found")
 
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     # Broadcast status update
     await connection_manager.broadcast_to_tenant(
@@ -460,9 +436,7 @@ async def get_worker_status(
         raise HTTPException(status_code=404, detail="Worker not found")
 
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     return WorkerStatusResponse(
         worker_id=worker.worker_id,
@@ -503,9 +477,7 @@ async def request_camera_assignment(
         raise HTTPException(status_code=404, detail="Worker not found")
 
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     # Camera assignment logic would go here - for now return existing assignment
     return CameraAssignmentResponse(
@@ -532,9 +504,7 @@ async def receive_stop_signal(
 
     current_user = UserInfo(**current_user_dict)
     if current_user.role not in ["worker", "system_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only workers can send stop signals"
-        )
+        raise HTTPException(status_code=403, detail="Only workers can send stop signals")
 
     worker = worker_registry.get_worker(worker_id)
 
@@ -542,16 +512,12 @@ async def receive_stop_signal(
         raise HTTPException(status_code=404, detail="Worker not found")
 
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     # Handle stop signal - release cameras, update status, cleanup
     assigned_camera_id = worker.camera_id
     if assigned_camera_id:
-        logger.info(
-            f"Releasing camera {assigned_camera_id} from shutting down worker {worker_id}"
-        )
+        logger.info(f"Releasing camera {assigned_camera_id} from shutting down worker {worker_id}")
         # Camera release logic would go here
 
     # Update worker status
@@ -584,9 +550,7 @@ async def deregister_worker(
 
     current_user = UserInfo(**current_user_dict)
     if current_user.role not in ["system_admin", "tenant_admin", "worker"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins or workers can deregister"
-        )
+        raise HTTPException(status_code=403, detail="Only admins or workers can deregister")
 
     worker = worker_registry.get_worker(worker_id)
 
@@ -594,9 +558,7 @@ async def deregister_worker(
         raise HTTPException(status_code=404, detail="Worker not found")
 
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     # Remove from both storage systems
     await worker_registry.remove_worker(worker_id)
@@ -658,9 +620,7 @@ async def get_worker_stats(
 
 # WebSocket for real-time updates
 @router.websocket("/ws/{tenant_id}")
-async def websocket_endpoint(
-    websocket: WebSocket, tenant_id: str, token: Optional[str] = None
-):
+async def websocket_endpoint(websocket: WebSocket, tenant_id: str, token: Optional[str] = None):
     """WebSocket endpoint for real-time worker status updates"""
     logger.info(
         f"WebSocket connection attempt for tenant: {tenant_id}, token provided: {token is not None}"
@@ -680,9 +640,7 @@ async def websocket_endpoint(
                     await websocket.close(code=1008, reason="Invalid tenant")
                     return
 
-                logger.info(
-                    f"WebSocket authentication successful for tenant {tenant_id}"
-                )
+                logger.info(f"WebSocket authentication successful for tenant {tenant_id}")
             except Exception as auth_error:
                 logger.warning(f"WebSocket authentication failed: {auth_error}")
                 await websocket.close(code=1008, reason="Authentication failed")
@@ -696,9 +654,7 @@ async def websocket_endpoint(
 
         # Send initial worker status
         try:
-            workers = worker_registry.list_workers(
-                tenant_id=tenant_id, include_offline=True
-            )
+            workers = worker_registry.list_workers(tenant_id=tenant_id, include_offline=True)
             initial_data = [worker.to_dict() for worker in workers]
 
             logger.info(
@@ -714,14 +670,10 @@ async def websocket_endpoint(
                 }
             )
 
-            logger.info(
-                f"Successfully sent initial data to WebSocket for tenant {tenant_id}"
-            )
+            logger.info(f"Successfully sent initial data to WebSocket for tenant {tenant_id}")
 
         except Exception as e:
-            logger.error(
-                f"Error sending initial data to WebSocket for tenant {tenant_id}: {e}"
-            )
+            logger.error(f"Error sending initial data to WebSocket for tenant {tenant_id}: {e}")
 
         # Keep connection alive
         while True:

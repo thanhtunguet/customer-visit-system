@@ -78,9 +78,7 @@ class BackgroundJobService:
         )
 
         self.jobs[job_id] = job
-        logger.info(
-            f"Created background job {job_id} of type {job_type} for tenant {tenant_id}"
-        )
+        logger.info(f"Created background job {job_id} of type {job_type} for tenant {tenant_id}")
 
         return job_id
 

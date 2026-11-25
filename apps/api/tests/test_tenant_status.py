@@ -3,14 +3,20 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.app.core.security import mint_jwt
-from apps.api.app.models.database import (ApiKey, Camera, Customer, Site,
-                                          Staff, StaffFaceImage, Tenant, Visit)
+from apps.api.app.models.database import (
+    ApiKey,
+    Camera,
+    Customer,
+    Site,
+    Staff,
+    StaffFaceImage,
+    Tenant,
+    Visit,
+)
 
 
 @pytest.mark.asyncio
-async def test_toggle_tenant_status_activate(
-    async_client: AsyncClient, db_session: AsyncSession
-):
+async def test_toggle_tenant_status_activate(async_client: AsyncClient, db_session: AsyncSession):
     """Test activating an inactive tenant"""
     # Create a test tenant (inactive)
     test_tenant = Tenant(
@@ -43,9 +49,7 @@ async def test_toggle_tenant_status_activate(
 
 
 @pytest.mark.asyncio
-async def test_toggle_tenant_status_deactivate(
-    async_client: AsyncClient, db_session: AsyncSession
-):
+async def test_toggle_tenant_status_deactivate(async_client: AsyncClient, db_session: AsyncSession):
     """Test deactivating an active tenant"""
     # Create a test tenant (active)
     test_tenant = Tenant(
@@ -82,20 +86,12 @@ async def test_toggle_tenant_status_forbidden_tenant_admin(
 ):
     """Test that tenant admin cannot toggle tenant status"""
     # Create a test tenant
-    test_tenant = Tenant(
-        tenant_id="test-tenant-forbidden", name="Test Tenant", is_active=True
-    )
+    test_tenant = Tenant(tenant_id="test-tenant-forbidden", name="Test Tenant", is_active=True)
     db_session.add(test_tenant)
     await db_session.commit()
 
     # Create tenant admin token (not system admin)
-    token = mint_jwt(
-        data={
-            "sub": "tenant_admin",
-            "role": "tenant_admin",
-            "tenant_id": "test-tenant-forbidden",
-        }
-    )
+    token = mint_jwt(sub="tenant_admin", role="tenant_admin", tenant_id="test-tenant-forbidden")
 
     headers = {"Authorization": f"Bearer {token}"}
 
@@ -221,9 +217,7 @@ async def test_get_single_tenant(async_client: AsyncClient, db_session: AsyncSes
 async def test_delete_tenant(async_client: AsyncClient, db_session: AsyncSession):
     """Test deleting an empty tenant (updated to work with validation)"""
     # Create a test tenant
-    test_tenant = Tenant(
-        tenant_id="test-tenant-delete", name="Test Delete Tenant", is_active=True
-    )
+    test_tenant = Tenant(tenant_id="test-tenant-delete", name="Test Delete Tenant", is_active=True)
     db_session.add(test_tenant)
     await db_session.commit()
 
@@ -233,30 +227,22 @@ async def test_delete_tenant(async_client: AsyncClient, db_session: AsyncSession
     headers = {"Authorization": f"Bearer {token}"}
 
     # Delete tenant (should succeed as it's empty)
-    response = await async_client.delete(
-        "/v1/tenants/test-tenant-delete", headers=headers
-    )
+    response = await async_client.delete("/v1/tenants/test-tenant-delete", headers=headers)
 
     assert response.status_code == 200
     data = response.json()
     assert "deleted successfully" in data["message"]
 
     # Verify tenant is deleted
-    get_response = await async_client.get(
-        "/v1/tenants/test-tenant-delete", headers=headers
-    )
+    get_response = await async_client.get("/v1/tenants/test-tenant-delete", headers=headers)
     assert get_response.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_create_duplicate_tenant_fails(
-    async_client: AsyncClient, db_session: AsyncSession
-):
+async def test_create_duplicate_tenant_fails(async_client: AsyncClient, db_session: AsyncSession):
     """Test that creating a tenant with duplicate ID fails"""
     # Create a test tenant
-    test_tenant = Tenant(
-        tenant_id="duplicate-tenant", name="Original Tenant", is_active=True
-    )
+    test_tenant = Tenant(tenant_id="duplicate-tenant", name="Original Tenant", is_active=True)
     db_session.add(test_tenant)
     await db_session.commit()
 
@@ -301,6 +287,7 @@ async def test_delete_tenant_with_sites_having_cameras_fails(
 
     # Create a camera for the site
     test_camera = Camera(
+        tenant_id="test-tenant-with-cameras",
         site_id=test_site.site_id,
         name="Test Camera",
         rtsp_url="rtsp://test.url",
@@ -315,9 +302,7 @@ async def test_delete_tenant_with_sites_having_cameras_fails(
     headers = {"Authorization": f"Bearer {token}"}
 
     # Try to delete tenant (should fail due to cameras)
-    response = await async_client.delete(
-        "/v1/tenants/test-tenant-with-cameras", headers=headers
-    )
+    response = await async_client.delete("/v1/tenants/test-tenant-with-cameras", headers=headers)
 
     assert response.status_code == 400
     data = response.json()
@@ -326,9 +311,7 @@ async def test_delete_tenant_with_sites_having_cameras_fails(
 
 
 @pytest.mark.asyncio
-async def test_delete_tenant_with_staff_fails(
-    async_client: AsyncClient, db_session: AsyncSession
-):
+async def test_delete_tenant_with_staff_fails(async_client: AsyncClient, db_session: AsyncSession):
     """Test that deleting a tenant with staff fails"""
     # Create a test tenant
     test_tenant = Tenant(
@@ -352,9 +335,7 @@ async def test_delete_tenant_with_staff_fails(
     headers = {"Authorization": f"Bearer {token}"}
 
     # Try to delete tenant (should fail due to staff)
-    response = await async_client.delete(
-        "/v1/tenants/test-tenant-with-staff", headers=headers
-    )
+    response = await async_client.delete("/v1/tenants/test-tenant-with-staff", headers=headers)
 
     assert response.status_code == 400
     data = response.json()
@@ -392,9 +373,7 @@ async def test_delete_tenant_with_customers_fails(
     headers = {"Authorization": f"Bearer {token}"}
 
     # Try to delete tenant (should fail due to customers)
-    response = await async_client.delete(
-        "/v1/tenants/test-tenant-with-customers", headers=headers
-    )
+    response = await async_client.delete("/v1/tenants/test-tenant-with-customers", headers=headers)
 
     assert response.status_code == 400
     data = response.json()
@@ -419,8 +398,8 @@ async def test_delete_tenant_with_api_keys_fails(
     # Create API key for the tenant
     test_api_key = ApiKey(
         tenant_id="test-tenant-with-api-keys",
-        key_name="Test API Key",
-        key_hash="test_hash",
+        name="Test API Key",
+        hashed_key="test_hash",
         is_active=True,
     )
     db_session.add(test_api_key)
@@ -432,9 +411,7 @@ async def test_delete_tenant_with_api_keys_fails(
     headers = {"Authorization": f"Bearer {token}"}
 
     # Try to delete tenant (should fail due to API keys)
-    response = await async_client.delete(
-        "/v1/tenants/test-tenant-with-api-keys", headers=headers
-    )
+    response = await async_client.delete("/v1/tenants/test-tenant-with-api-keys", headers=headers)
 
     assert response.status_code == 400
     data = response.json()
@@ -443,9 +420,7 @@ async def test_delete_tenant_with_api_keys_fails(
 
 
 @pytest.mark.asyncio
-async def test_delete_tenant_with_visits_fails(
-    async_client: AsyncClient, db_session: AsyncSession
-):
+async def test_delete_tenant_with_visits_fails(async_client: AsyncClient, db_session: AsyncSession):
     """Test that deleting a tenant with visit records fails"""
     # Create a test tenant
     test_tenant = Tenant(
@@ -475,9 +450,7 @@ async def test_delete_tenant_with_visits_fails(
     headers = {"Authorization": f"Bearer {token}"}
 
     # Try to delete tenant (should fail due to visits)
-    response = await async_client.delete(
-        "/v1/tenants/test-tenant-with-visits", headers=headers
-    )
+    response = await async_client.delete("/v1/tenants/test-tenant-with-visits", headers=headers)
 
     assert response.status_code == 400
     data = response.json()
@@ -556,18 +529,14 @@ async def test_delete_empty_tenant_with_empty_sites_succeeds(
     headers = {"Authorization": f"Bearer {token}"}
 
     # Delete tenant (should succeed as sites are empty)
-    response = await async_client.delete(
-        "/v1/tenants/test-tenant-empty-sites", headers=headers
-    )
+    response = await async_client.delete("/v1/tenants/test-tenant-empty-sites", headers=headers)
 
     assert response.status_code == 200
     data = response.json()
     assert "deleted successfully" in data["message"]
 
     # Verify tenant is deleted
-    get_response = await async_client.get(
-        "/v1/tenants/test-tenant-empty-sites", headers=headers
-    )
+    get_response = await async_client.get("/v1/tenants/test-tenant-empty-sites", headers=headers)
     assert get_response.status_code == 404
 
 

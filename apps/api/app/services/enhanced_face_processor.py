@@ -32,9 +32,7 @@ class EnhancedFaceProcessorService:
                         import os
                         import sys
 
-                        worker_path = os.path.join(
-                            os.path.dirname(__file__), "../../../worker/app"
-                        )
+                        worker_path = os.path.join(os.path.dirname(__file__), "../../../worker/app")
                         sys.path.insert(0, worker_path)
 
                         from face_processor import FaceProcessor
@@ -49,17 +47,13 @@ class EnhancedFaceProcessorService:
                         logger.info("Enhanced face processor initialized")
 
                     except Exception as e:
-                        logger.error(
-                            f"Failed to initialize enhanced face processor: {e}"
-                        )
+                        logger.error(f"Failed to initialize enhanced face processor: {e}")
                         # Create mock processor for fallback
                         self._face_processor = MockFaceProcessor()
 
         return self._face_processor
 
-    async def process_staff_image(
-        self, image_bytes: bytes, staff_id: str
-    ) -> Dict[str, Any]:
+    async def process_staff_image(self, image_bytes: bytes, staff_id: str) -> Dict[str, Any]:
         """
         Process a staff face image with enhanced pipeline
 
@@ -84,12 +78,8 @@ class EnhancedFaceProcessorService:
                     import cv2
 
                     face_crop = result["face_crop"]
-                    _, buffer = cv2.imencode(
-                        ".jpg", face_crop, [cv2.IMWRITE_JPEG_QUALITY, 95]
-                    )
-                    result["face_crop_b64"] = base64.b64encode(buffer.tobytes()).decode(
-                        "utf-8"
-                    )
+                    _, buffer = cv2.imencode(".jpg", face_crop, [cv2.IMWRITE_JPEG_QUALITY, 95])
+                    result["face_crop_b64"] = base64.b64encode(buffer.tobytes()).decode("utf-8")
                     del result["face_crop"]  # Remove numpy array from result
 
             return result
@@ -145,9 +135,7 @@ class EnhancedFaceProcessorService:
                 assessment["upload_recommendation"] = "Acceptable for upload"
             elif quality_score >= 0.4:
                 assessment["quality_rating"] = "Poor"
-                assessment["upload_recommendation"] = (
-                    "Consider improving image before upload"
-                )
+                assessment["upload_recommendation"] = "Consider improving image before upload"
             else:
                 assessment["quality_rating"] = "Very Poor"
                 assessment["upload_recommendation"] = (
@@ -216,9 +204,7 @@ class EnhancedFaceProcessorService:
                     "success": False,
                     "error": f"Batch processing failed: {str(e)}",
                     "quality_score": 0.0,
-                    "staff_id": (
-                        images_data[i][1] if i < len(images_data) else "unknown"
-                    ),
+                    "staff_id": (images_data[i][1] if i < len(images_data) else "unknown"),
                 }
                 for i in range(len(images_data))
             ]
@@ -254,9 +240,7 @@ class EnhancedFaceProcessorService:
             if hasattr(face_processor, "detector") and hasattr(
                 face_processor.detector, "detectors"
             ):
-                available_detectors = [
-                    name for name, _ in face_processor.detector.detectors
-                ]
+                available_detectors = [name for name, _ in face_processor.detector.detectors]
 
                 if "retinaface" in available_detectors:
                     recommendations["advanced_features"] = [
@@ -301,9 +285,7 @@ class MockFaceProcessor:
     Mock face processor for fallback when enhanced processing is not available
     """
 
-    async def process_staff_image(
-        self, image_bytes: bytes, staff_id: str
-    ) -> Dict[str, Any]:
+    async def process_staff_image(self, image_bytes: bytes, staff_id: str) -> Dict[str, Any]:
         """Mock processing that always returns basic success"""
         import numpy as np
 
@@ -325,9 +307,7 @@ class MockFaceProcessor:
             ],
         }
 
-    async def batch_process_staff_images(
-        self, images_data: List[tuple]
-    ) -> List[Dict[str, Any]]:
+    async def batch_process_staff_images(self, images_data: List[tuple]) -> List[Dict[str, Any]]:
         """Mock batch processing"""
         results = []
         for image_bytes, staff_id in images_data:

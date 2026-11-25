@@ -17,9 +17,7 @@ class Database:
         # Configure engine based on database type
         engine_kwargs = {
             "pool_pre_ping": True,
-            "echo_pool": (
-                True if getattr(settings, "log_level", "INFO") == "DEBUG" else False
-            ),
+            "echo_pool": (True if getattr(settings, "log_level", "INFO") == "DEBUG" else False),
         }
 
         # PostgreSQL-specific settings (not supported by SQLite)
@@ -44,18 +42,14 @@ class Database:
         )
 
         # Synchronous engine for auth endpoints
-        sync_url = settings.database_url.replace(
-            "postgresql+asyncpg://", "postgresql+psycopg2://"
-        )
+        sync_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql+psycopg2://")
         if sync_url.startswith("sqlite+aiosqlite://"):
             sync_url = sync_url.replace("sqlite+aiosqlite://", "sqlite:///")
 
         # Configure sync engine based on database type
         sync_engine_kwargs = {
             "pool_pre_ping": True,
-            "echo_pool": (
-                True if getattr(settings, "log_level", "INFO") == "DEBUG" else False
-            ),
+            "echo_pool": (True if getattr(settings, "log_level", "INFO") == "DEBUG" else False),
         }
 
         # PostgreSQL-specific settings (not supported by SQLite)

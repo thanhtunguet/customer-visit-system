@@ -160,246 +160,242 @@ export const Reports: React.FC = () => {
   const avgDailyVisits = realStats.avgDailyVisits;
 
   const loadReportsData = useCallback(async () => {
-      // Prepare API parameters
-      const params: Record<string, string | undefined> = {
-        granularity,
-        start_date: dateRange[0]
-          ? dayjs(dateRange[0]).toISOString()
-          : undefined,
-        end_date: dateRange[1] ? dayjs(dateRange[1]).toISOString() : undefined,
-      };
+    // Prepare API parameters
+    const params: Record<string, string | undefined> = {
+      granularity,
+      start_date: dateRange[0] ? dayjs(dateRange[0]).toISOString() : undefined,
+      end_date: dateRange[1] ? dayjs(dateRange[1]).toISOString() : undefined,
+    };
 
-      // Add site filter if selected
-      if (selectedSites.length > 0) {
-        // Backend currently supports single-site filter only.
-        params.site_id = selectedSites[0];
-      }
+    // Add site filter if selected
+    if (selectedSites.length > 0) {
+      // Backend currently supports single-site filter only.
+      params.site_id = selectedSites[0];
+    }
 
-      const [visitorReport, sites, , , demographicsReport] = await Promise.all([
-        apiClient.getVisitorReport(params),
-        apiClient.getSites(),
-        apiClient.getCustomers({ limit: 1000 }),
-        apiClient.getStaff(),
-        // Get demographics report
-        apiClient
-          .getDemographicsReport({
-            site_id: selectedSites.length > 0 ? selectedSites[0] : undefined,
-            start_date: dateRange[0]
-              ? dayjs(dateRange[0]).toISOString()
-              : undefined,
-            end_date: dateRange[1]
-              ? dayjs(dateRange[1]).toISOString()
-              : undefined,
-          })
-          .catch(() => null),
-      ]);
-      setAvailableSites(sites);
+    const [visitorReport, sites, , , demographicsReport] = await Promise.all([
+      apiClient.getVisitorReport(params),
+      apiClient.getSites(),
+      apiClient.getCustomers({ limit: 1000 }),
+      apiClient.getStaff(),
+      // Get demographics report
+      apiClient
+        .getDemographicsReport({
+          site_id: selectedSites.length > 0 ? selectedSites[0] : undefined,
+          start_date: dateRange[0]
+            ? dayjs(dateRange[0]).toISOString()
+            : undefined,
+          end_date: dateRange[1]
+            ? dayjs(dateRange[1]).toISOString()
+            : undefined,
+        })
+        .catch(() => null),
+    ]);
+    setAvailableSites(sites);
 
-      // Store raw report data (not used directly)
+    // Store raw report data (not used directly)
 
-      // Store demographics data if available
-      if (demographicsReport) {
-        setRealDemographics({
-          visitorType: demographicsReport.visitor_type,
-          gender: demographicsReport.gender,
-          ageGroups: demographicsReport.age_groups,
-        });
-      }
-
-      // Transform visitor report data for charts
-      const transformedTrends = visitorReport.map((item) => ({
-        date: dayjs(item.period).format('MM/DD'),
-        fullDate: dayjs(item.period).format('YYYY-MM-DD'),
-        totalVisits: item.total_visits,
-        customerVisits: Math.round(item.total_visits * 0.8), // Approximate breakdown
-        staffVisits: Math.round(item.total_visits * 0.2),
-        uniqueVisitors:
-          item.unique_visitors || Math.round(item.total_visits * 0.7),
-        repeatVisitors: Math.max(
-          0,
-          item.total_visits -
-            (item.unique_visitors || Math.round(item.total_visits * 0.7))
-        ),
-      }));
-
-      // Always update charts with real data
-      setVisitorTrends(transformedTrends);
-
-      // Calculate real statistics
-      const totalVisitsReal = visitorReport.reduce(
-        (sum, item) => sum + item.total_visits,
-        0
-      );
-      const avgDailyVisitsReal =
-        visitorReport.length > 0
-          ? Math.round(totalVisitsReal / visitorReport.length)
-          : 0;
-
-      setRealStats({
-        totalVisits: totalVisitsReal,
-        totalCustomers: Math.round(totalVisitsReal * 0.8), // Approximate customer visits
-        totalStaff: Math.round(totalVisitsReal * 0.2), // Approximate staff visits
-        avgDailyVisits: avgDailyVisitsReal,
+    // Store demographics data if available
+    if (demographicsReport) {
+      setRealDemographics({
+        visitorType: demographicsReport.visitor_type,
+        gender: demographicsReport.gender,
+        ageGroups: demographicsReport.age_groups,
       });
+    }
 
-      // Always generate day of week data from visitor report
-      const dayOfWeekMap = new Map();
+    // Transform visitor report data for charts
+    const transformedTrends = visitorReport.map((item) => ({
+      date: dayjs(item.period).format('MM/DD'),
+      fullDate: dayjs(item.period).format('YYYY-MM-DD'),
+      totalVisits: item.total_visits,
+      customerVisits: Math.round(item.total_visits * 0.8), // Approximate breakdown
+      staffVisits: Math.round(item.total_visits * 0.2),
+      uniqueVisitors:
+        item.unique_visitors || Math.round(item.total_visits * 0.7),
+      repeatVisitors: Math.max(
+        0,
+        item.total_visits -
+          (item.unique_visitors || Math.round(item.total_visits * 0.7))
+      ),
+    }));
+
+    // Always update charts with real data
+    setVisitorTrends(transformedTrends);
+
+    // Calculate real statistics
+    const totalVisitsReal = visitorReport.reduce(
+      (sum, item) => sum + item.total_visits,
+      0
+    );
+    const avgDailyVisitsReal =
+      visitorReport.length > 0
+        ? Math.round(totalVisitsReal / visitorReport.length)
+        : 0;
+
+    setRealStats({
+      totalVisits: totalVisitsReal,
+      totalCustomers: Math.round(totalVisitsReal * 0.8), // Approximate customer visits
+      totalStaff: Math.round(totalVisitsReal * 0.2), // Approximate staff visits
+      avgDailyVisits: avgDailyVisitsReal,
+    });
+
+    // Always generate day of week data from visitor report
+    const dayOfWeekMap = new Map();
+    visitorReport.forEach((item) => {
+      const dayOfWeek = dayjs(item.period).format('ddd');
+      const existing = dayOfWeekMap.get(dayOfWeek) || { visits: 0, count: 0 };
+      dayOfWeekMap.set(dayOfWeek, {
+        visits: existing.visits + item.total_visits,
+        count: existing.count + 1,
+      });
+    });
+
+    const daysOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const realDayOfWeekData = daysOrder.map((day) => {
+      const data = dayOfWeekMap.get(day) || { visits: 0, count: 1 };
+      const avgVisits = Math.round(data.visits / data.count);
+      return {
+        day,
+        fullDay:
+          day === 'Mon'
+            ? 'Monday'
+            : day === 'Tue'
+              ? 'Tuesday'
+              : day === 'Wed'
+                ? 'Wednesday'
+                : day === 'Thu'
+                  ? 'Thursday'
+                  : day === 'Fri'
+                    ? 'Friday'
+                    : day === 'Sat'
+                      ? 'Saturday'
+                      : 'Sunday',
+        visits: avgVisits,
+        customers: Math.round(avgVisits * 0.8),
+        staff: Math.round(avgVisits * 0.2),
+      };
+    });
+
+    setDayOfWeekData(realDayOfWeekData);
+
+    // Generate hourly data when granularity is hour or has sufficient data
+    if (granularity === 'hour' || visitorReport.length > 0) {
+      const hourlyMap = new Map();
       visitorReport.forEach((item) => {
-        const dayOfWeek = dayjs(item.period).format('ddd');
-        const existing = dayOfWeekMap.get(dayOfWeek) || { visits: 0, count: 0 };
-        dayOfWeekMap.set(dayOfWeek, {
+        const hour = dayjs(item.period).hour();
+        const existing = hourlyMap.get(hour) || { visits: 0, count: 0 };
+        hourlyMap.set(hour, {
           visits: existing.visits + item.total_visits,
           count: existing.count + 1,
         });
       });
 
-      const daysOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      const realDayOfWeekData = daysOrder.map((day) => {
-        const data = dayOfWeekMap.get(day) || { visits: 0, count: 1 };
+      const realHourlyData = Array.from({ length: 24 }, (_, h) => {
+        const data = hourlyMap.get(h) || { visits: 0, count: 1 };
         const avgVisits = Math.round(data.visits / data.count);
         return {
-          day,
-          fullDay:
-            day === 'Mon'
-              ? 'Monday'
-              : day === 'Tue'
-                ? 'Tuesday'
-                : day === 'Wed'
-                  ? 'Wednesday'
-                  : day === 'Thu'
-                    ? 'Thursday'
-                    : day === 'Fri'
-                      ? 'Friday'
-                      : day === 'Sat'
-                        ? 'Saturday'
-                        : 'Sunday',
+          hour: h,
+          label: `${h.toString().padStart(2, '0')}:00`,
           visits: avgVisits,
-          customers: Math.round(avgVisits * 0.8),
-          staff: Math.round(avgVisits * 0.2),
+          density: avgVisits,
         };
       });
 
-      setDayOfWeekData(realDayOfWeekData);
+      setHourlyData(realHourlyData);
 
-      // Generate hourly data when granularity is hour or has sufficient data
-      if (granularity === 'hour' || visitorReport.length > 0) {
-        const hourlyMap = new Map();
-        visitorReport.forEach((item) => {
-          const hour = dayjs(item.period).hour();
-          const existing = hourlyMap.get(hour) || { visits: 0, count: 0 };
-          hourlyMap.set(hour, {
-            visits: existing.visits + item.total_visits,
-            count: existing.count + 1,
-          });
+      // Calculate peak hours from real hourly data
+      const sortedHours = realHourlyData
+        .filter((hour) => hour.visits > 0)
+        .sort((a, b) => b.visits - a.visits)
+        .slice(0, 5);
+
+      const totalHourlyVisits = realHourlyData.reduce(
+        (sum, hour) => sum + hour.visits,
+        0
+      );
+
+      const realPeakHours = sortedHours.map((hour) => ({
+        timeRange: `${hour.label}-${(hour.hour + 1).toString().padStart(2, '0')}:00`,
+        visits: hour.visits,
+        percentage:
+          totalHourlyVisits > 0
+            ? Math.round((hour.visits / totalHourlyVisits) * 100 * 10) / 10
+            : 0,
+      }));
+
+      setPeakHours(realPeakHours);
+    }
+
+    // Generate site performance data with real API calls
+    if (sites.length > 0) {
+      try {
+        const sitePromises = sites.map(async (site) => {
+          try {
+            // Get visitor data for this specific site
+            const siteVisitorReport = await apiClient.getVisitorReport({
+              ...params,
+              site_id: site.site_id.toString(),
+            });
+
+            // Get previous period for growth calculation
+            const previousPeriodStart = dateRange[0]
+              ? dayjs(dateRange[0])
+                  .subtract(
+                    dayjs(dateRange[1]).diff(dayjs(dateRange[0]), 'days'),
+                    'days'
+                  )
+                  .toISOString()
+              : dayjs().subtract(60, 'days').toISOString();
+
+            const previousPeriodEnd =
+              dateRange[0] || dayjs().subtract(30, 'days').toISOString();
+
+            const previousVisitorReport = await apiClient.getVisitorReport({
+              ...params,
+              site_id: site.site_id.toString(),
+              start_date: previousPeriodStart,
+              end_date: previousPeriodEnd,
+            });
+
+            const currentTotal = siteVisitorReport.reduce(
+              (sum, item) => sum + item.total_visits,
+              0
+            );
+            const previousTotal = previousVisitorReport.reduce(
+              (sum, item) => sum + item.total_visits,
+              0
+            );
+
+            const growth =
+              previousTotal > 0
+                ? Math.round(
+                    ((currentTotal - previousTotal) / previousTotal) * 100 * 10
+                  ) / 10
+                : 0;
+
+            return {
+              id: site.site_id?.toString() || site.name,
+              site: site.name,
+              visits: currentTotal,
+              customers: Math.round(currentTotal * 0.8), // Approximate
+              staff: Math.round(currentTotal * 0.2), // Approximate
+              growth: growth,
+            };
+          } catch {
+            return null;
+          }
         });
 
-        const realHourlyData = Array.from({ length: 24 }, (_, h) => {
-          const data = hourlyMap.get(h) || { visits: 0, count: 1 };
-          const avgVisits = Math.round(data.visits / data.count);
-          return {
-            hour: h,
-            label: `${h.toString().padStart(2, '0')}:00`,
-            visits: avgVisits,
-            density: avgVisits,
-          };
-        });
-
-        setHourlyData(realHourlyData);
-
-        // Calculate peak hours from real hourly data
-        const sortedHours = realHourlyData
-          .filter((hour) => hour.visits > 0)
-          .sort((a, b) => b.visits - a.visits)
-          .slice(0, 5);
-
-        const totalHourlyVisits = realHourlyData.reduce(
-          (sum, hour) => sum + hour.visits,
-          0
+        const siteResults = await Promise.all(sitePromises);
+        const filteredSiteData = siteResults.filter(
+          (site): site is NonNullable<typeof site> => site !== null
         );
-
-        const realPeakHours = sortedHours.map((hour) => ({
-          timeRange: `${hour.label}-${(hour.hour + 1).toString().padStart(2, '0')}:00`,
-          visits: hour.visits,
-          percentage:
-            totalHourlyVisits > 0
-              ? Math.round((hour.visits / totalHourlyVisits) * 100 * 10) / 10
-              : 0,
-        }));
-
-        setPeakHours(realPeakHours);
+        setSiteData(filteredSiteData.sort((a, b) => b.visits - a.visits));
+      } catch {
+        setSiteData([]);
       }
-
-      // Generate site performance data with real API calls
-      if (sites.length > 0) {
-        try {
-          const sitePromises = sites.map(async (site) => {
-            try {
-              // Get visitor data for this specific site
-              const siteVisitorReport = await apiClient.getVisitorReport({
-                ...params,
-                site_id: site.site_id.toString(),
-              });
-
-              // Get previous period for growth calculation
-              const previousPeriodStart = dateRange[0]
-                ? dayjs(dateRange[0])
-                    .subtract(
-                      dayjs(dateRange[1]).diff(dayjs(dateRange[0]), 'days'),
-                      'days'
-                    )
-                    .toISOString()
-                : dayjs().subtract(60, 'days').toISOString();
-
-              const previousPeriodEnd =
-                dateRange[0] || dayjs().subtract(30, 'days').toISOString();
-
-              const previousVisitorReport = await apiClient.getVisitorReport({
-                ...params,
-                site_id: site.site_id.toString(),
-                start_date: previousPeriodStart,
-                end_date: previousPeriodEnd,
-              });
-
-              const currentTotal = siteVisitorReport.reduce(
-                (sum, item) => sum + item.total_visits,
-                0
-              );
-              const previousTotal = previousVisitorReport.reduce(
-                (sum, item) => sum + item.total_visits,
-                0
-              );
-
-              const growth =
-                previousTotal > 0
-                  ? Math.round(
-                      ((currentTotal - previousTotal) / previousTotal) *
-                        100 *
-                        10
-                    ) / 10
-                  : 0;
-
-              return {
-                id: site.site_id?.toString() || site.name,
-                site: site.name,
-                visits: currentTotal,
-                customers: Math.round(currentTotal * 0.8), // Approximate
-                staff: Math.round(currentTotal * 0.2), // Approximate
-                growth: growth,
-              };
-            } catch {
-              return null;
-            }
-          });
-
-          const siteResults = await Promise.all(sitePromises);
-          const filteredSiteData = siteResults.filter(
-            (site): site is NonNullable<typeof site> => site !== null
-          );
-          setSiteData(filteredSiteData.sort((a, b) => b.visits - a.visits));
-        } catch {
-          setSiteData([]);
-        }
-      }
+    }
 
     // TanStack Query requires a defined value from queryFn.
     return { loaded: true as const };

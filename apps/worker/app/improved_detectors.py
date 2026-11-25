@@ -55,9 +55,7 @@ class ImprovedFaceDetector:
                 self.detectors.append(("retinaface", RetinaFace))
                 logger.info("RetinaFace detector initialized")
             except ImportError:
-                logger.warning(
-                    "RetinaFace not available - install with: pip install retina-face"
-                )
+                logger.warning("RetinaFace not available - install with: pip install retina-face")
 
         # 3. OpenCV DNN Face Detector - Reliable fallback
         self._init_opencv_dnn()
@@ -108,9 +106,7 @@ class ImprovedFaceDetector:
             self.detectors.append(("mediapipe", detector))
             logger.info("MediaPipe detector initialized")
         except ImportError:
-            logger.warning(
-                "MediaPipe not available - install with: pip install mediapipe"
-            )
+            logger.warning("MediaPipe not available - install with: pip install mediapipe")
 
     def _init_haar_cascade(self):
         """Initialize Haar Cascade as ultimate fallback"""
@@ -318,9 +314,7 @@ class ImprovedFaceDetector:
                         if detection.location_data.relative_keypoints:
                             landmarks = []
                             for keypoint in detection.location_data.relative_keypoints:
-                                landmarks.append(
-                                    [int(keypoint.x * w), int(keypoint.y * h)]
-                                )
+                                landmarks.append([int(keypoint.x * w), int(keypoint.y * h)])
 
                         faces.append(
                             {
@@ -338,11 +332,7 @@ class ImprovedFaceDetector:
     def detect_faces_haar(self, image: np.ndarray, detector) -> List[Dict]:
         """Detect faces using Haar Cascade"""
         try:
-            gray = (
-                cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-                if len(image.shape) == 3
-                else image
-            )
+            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image
 
             # Try different scale factors and parameters for better detection
             scale_factors = [1.05, 1.1, 1.2, 1.3]
@@ -401,10 +391,7 @@ class ImprovedFaceDetector:
             is_duplicate = False
 
             for existing_face in filtered_faces:
-                if (
-                    self._calculate_overlap(face["bbox"], existing_face["bbox"])
-                    > overlap_threshold
-                ):
+                if self._calculate_overlap(face["bbox"], existing_face["bbox"]) > overlap_threshold:
                     is_duplicate = True
                     break
 
@@ -480,9 +467,7 @@ class ImprovedFaceDetector:
 
                         # If we found faces with landmarks, prefer those
                         if any(f.get("landmarks") for f in faces):
-                            logger.debug(
-                                f"Found faces with landmarks using {detector_name}"
-                            )
+                            logger.debug(f"Found faces with landmarks using {detector_name}")
                             break  # Skip other detectors for this image
 
                 except Exception as e:
@@ -490,15 +475,11 @@ class ImprovedFaceDetector:
                     continue
 
             # If we found good faces, don't try other preprocessed variants
-            if any(
-                f.get("landmarks") and f.get("confidence", 0) > 0.7 for f in all_faces
-            ):
+            if any(f.get("landmarks") and f.get("confidence", 0) > 0.7 for f in all_faces):
                 break
 
         # Filter overlapping detections and return the best ones
-        filtered_faces = self._filter_overlapping_faces(
-            all_faces, overlap_threshold=0.5
-        )
+        filtered_faces = self._filter_overlapping_faces(all_faces, overlap_threshold=0.5)
 
         # Sort by quality (confidence + has_landmarks)
         def face_quality_score(face):
@@ -516,9 +497,7 @@ class ImprovedFaceDetector:
 
         filtered_faces.sort(key=face_quality_score, reverse=True)
 
-        logger.info(
-            f"Enhanced detection found {len(filtered_faces)} high-quality faces"
-        )
+        logger.info(f"Enhanced detection found {len(filtered_faces)} high-quality faces")
         return filtered_faces
 
 
@@ -547,9 +526,7 @@ class ImprovedFaceEmbedder:
         if self._init_facenet():
             return
 
-        logger.warning(
-            "No face embedding models available, using enhanced mock embedder"
-        )
+        logger.warning("No face embedding models available, using enhanced mock embedder")
         self.model = None
 
     def _init_insightface(self) -> bool:
@@ -570,9 +547,7 @@ class ImprovedFaceEmbedder:
                     self.model.prepare(ctx_id=-1, det_size=(640, 640))
                 except Exception:
                     # Fallback to default model
-                    self.model = insightface.app.FaceAnalysis(
-                        providers=["CPUExecutionProvider"]
-                    )
+                    self.model = insightface.app.FaceAnalysis(providers=["CPUExecutionProvider"])
                     self.model.prepare(ctx_id=-1, det_size=(640, 640))
 
             logger.info("InsightFace model initialized successfully")
@@ -615,9 +590,7 @@ class ImprovedFaceEmbedder:
             logger.debug(f"FaceNet initialization failed: {e}")
             return False
 
-    def enhanced_face_alignment(
-        self, image: np.ndarray, landmarks: np.ndarray
-    ) -> np.ndarray:
+    def enhanced_face_alignment(self, image: np.ndarray, landmarks: np.ndarray) -> np.ndarray:
         """
         Enhanced face alignment using multiple techniques
         """
@@ -731,9 +704,7 @@ class ImprovedFaceEmbedder:
 
         return face_image
 
-    def embed(
-        self, face_image: np.ndarray, landmarks: Optional[np.ndarray] = None
-    ) -> List[float]:
+    def embed(self, face_image: np.ndarray, landmarks: Optional[np.ndarray] = None) -> List[float]:
         """Generate enhanced face embedding"""
 
         if self.model is None:

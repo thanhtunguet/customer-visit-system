@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bootstrap API key for development"""
+
 import hashlib
 import os
 from datetime import datetime

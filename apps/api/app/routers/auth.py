@@ -8,13 +8,26 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.database import get_db_session
-from ..core.security import (get_current_active_user, get_tenant_context,
-                             mint_jwt, require_system_admin)
+from ..core.security import (
+    get_current_active_user,
+    get_tenant_context,
+    mint_jwt,
+    require_system_admin,
+)
 from ..models.database import ApiKey, User, UserRole
-from ..schemas import (ApiKeyCreate, ApiKeyCreateResponse, ApiKeyResponse,
-                       ApiKeyUpdate, TokenRequest, TokenResponse, UserCreate,
-                       UserPasswordUpdate, UserResponse, UserUpdate,
-                       ViewSwitchRequest)
+from ..schemas import (
+    ApiKeyCreate,
+    ApiKeyCreateResponse,
+    ApiKeyResponse,
+    ApiKeyUpdate,
+    TokenRequest,
+    TokenResponse,
+    UserCreate,
+    UserPasswordUpdate,
+    UserResponse,
+    UserUpdate,
+    ViewSwitchRequest,
+)
 
 router = APIRouter(prefix="/v1", tags=["Authentication"])
 
@@ -42,9 +55,7 @@ def _get_effective_tenant_id(user: User, tenant_context: Optional[str]) -> str:
     else:
         # Non-system admins can only operate in their own tenant
         if not user.tenant_id:
-            raise HTTPException(
-                status_code=400, detail="User must be assigned to a tenant"
-            )
+            raise HTTPException(status_code=400, detail="User must be assigned to a tenant")
         return user.tenant_id
 
 
@@ -79,9 +90,7 @@ async def issue_token(payload: TokenRequest, db: AsyncSession = Depends(get_db_s
         api_key_record.last_used = datetime.utcnow()
         await db.commit()
 
-        token = mint_jwt(
-            sub="worker", role=api_key_record.role, tenant_id=api_key_record.tenant_id
-        )
+        token = mint_jwt(sub="worker", role=api_key_record.role, tenant_id=api_key_record.tenant_id)
         return TokenResponse(access_token=token)
 
     else:
@@ -90,9 +99,7 @@ async def issue_token(payload: TokenRequest, db: AsyncSession = Depends(get_db_s
             raise HTTPException(status_code=400, detail="Missing credentials")
 
         # Real user authentication
-        result = await db.execute(
-            select(User).where(User.username == payload.username)
-        )
+        result = await db.execute(select(User).where(User.username == payload.username))
         user = result.scalar_one_or_none()
         if not user or not user.verify_password(payload.password):
             raise HTTPException(status_code=401, detail="Invalid username or password")
@@ -110,9 +117,7 @@ async def issue_token(payload: TokenRequest, db: AsyncSession = Depends(get_db_s
         if user.role.value == "system_admin":
             effective_tenant_id = payload.tenant_id  # Can be None for global view
         elif payload.tenant_id and payload.tenant_id != user.tenant_id:
-            raise HTTPException(
-                status_code=403, detail="Cannot access different tenant"
-            )
+            raise HTTPException(status_code=403, detail="Cannot access different tenant")
 
         token = mint_jwt(
             sub=user.username,
@@ -124,15 +129,11 @@ async def issue_token(payload: TokenRequest, db: AsyncSession = Depends(get_db_s
 
 
 @router.post("/auth/switch-view", response_model=TokenResponse)
-async def switch_view(
-    payload: ViewSwitchRequest, user: User = Depends(get_current_active_user)
-):
+async def switch_view(payload: ViewSwitchRequest, user: User = Depends(get_current_active_user)):
     """Switch view for system admins (global vs tenant view)"""
     # Only system admins can switch views
     if user.role.value != "system_admin":
-        raise HTTPException(
-            status_code=403, detail="Only system admins can switch views"
-        )
+        raise HTTPException(status_code=403, detail="Only system admins can switch views")
 
     # Generate new token with target tenant context
     token = mint_jwt(
@@ -209,9 +210,7 @@ async def create_user(
 
     # Validate site_id for site managers
     if user_data.role == UserRole.SITE_MANAGER and not user_data.site_id:
-        raise HTTPException(
-            status_code=400, detail="site_id is required for site manager users"
-        )
+        raise HTTPException(status_code=400, detail="site_id is required for site manager users")
 
     if user_data.role != UserRole.SITE_MANAGER and user_data.site_id:
         raise HTTPException(
@@ -220,9 +219,7 @@ async def create_user(
 
     # Check if username or email already exists
     result = await db.execute(
-        select(User).where(
-            (User.username == user_data.username) | (User.email == user_data.email)
-        )
+        select(User).where((User.username == user_data.username) | (User.email == user_data.email))
     )
     existing_user = result.scalar_one_or_none()
 
@@ -280,38 +277,28 @@ async def update_user(
 
     # Validate role and tenant_id combination if role is being changed
     if user_data.role is not None:
-        if user_data.role != UserRole.SYSTEM_ADMIN and not (
-            user_data.tenant_id or user.tenant_id
-        ):
+        if user_data.role != UserRole.SYSTEM_ADMIN and not (user_data.tenant_id or user.tenant_id):
             raise HTTPException(
                 status_code=400,
                 detail="tenant_id is required for non-system admin users",
             )
 
-        if user_data.role == UserRole.SYSTEM_ADMIN and (
-            user_data.tenant_id or user.tenant_id
-        ):
+        if user_data.role == UserRole.SYSTEM_ADMIN and (user_data.tenant_id or user.tenant_id):
             user_data.tenant_id = None  # Clear tenant_id for system admin
             user_data.site_id = None  # Clear site_id for system admin
 
         # Validate site_id for site managers
-        if user_data.role == UserRole.SITE_MANAGER and not (
-            user_data.site_id or user.site_id
-        ):
+        if user_data.role == UserRole.SITE_MANAGER and not (user_data.site_id or user.site_id):
             raise HTTPException(
                 status_code=400, detail="site_id is required for site manager users"
             )
 
-        if user_data.role != UserRole.SITE_MANAGER and (
-            user_data.site_id or user.site_id
-        ):
+        if user_data.role != UserRole.SITE_MANAGER and (user_data.site_id or user.site_id):
             user_data.site_id = None  # Clear site_id for non-site-manager roles
 
     # Check for unique constraints if username or email is being changed
     if user_data.username and user_data.username != user.username:
-        result = await db.execute(
-            select(User).where(User.username == user_data.username)
-        )
+        result = await db.execute(select(User).where(User.username == user_data.username))
         existing = result.scalar_one_or_none()
         if existing:
             raise HTTPException(status_code=400, detail="Username already exists")
@@ -369,7 +356,7 @@ async def delete_user(
     if user.user_id == admin.user_id:
         raise HTTPException(status_code=400, detail="Cannot delete your own account")
 
-    db.delete(user)
+    await db.delete(user)
     await db.commit()
 
     return {"message": "User deleted successfully"}
@@ -416,10 +403,7 @@ async def list_api_keys(
     tenant_id = _get_effective_tenant_id(user, tenant_context)
 
     result = await db.execute(
-        select(ApiKey)
-        .where(ApiKey.tenant_id == tenant_id)
-        .offset(skip)
-        .limit(limit)
+        select(ApiKey).where(ApiKey.tenant_id == tenant_id).offset(skip).limit(limit)
     )
     api_keys = result.scalars().all()
 
@@ -483,9 +467,7 @@ async def get_api_key(
     tenant_id = _get_effective_tenant_id(user, tenant_context)
 
     result = await db.execute(
-        select(ApiKey).where(
-            ApiKey.key_id == key_id, ApiKey.tenant_id == tenant_id
-        )
+        select(ApiKey).where(ApiKey.key_id == key_id, ApiKey.tenant_id == tenant_id)
     )
     api_key = result.scalar_one_or_none()
 
@@ -513,9 +495,7 @@ async def update_api_key(
     tenant_id = _get_effective_tenant_id(user, tenant_context)
 
     result = await db.execute(
-        select(ApiKey).where(
-            ApiKey.key_id == key_id, ApiKey.tenant_id == tenant_id
-        )
+        select(ApiKey).where(ApiKey.key_id == key_id, ApiKey.tenant_id == tenant_id)
     )
     api_key = result.scalar_one_or_none()
 
@@ -551,9 +531,7 @@ async def delete_api_key(
     tenant_id = _get_effective_tenant_id(user, tenant_context)
 
     result = await db.execute(
-        select(ApiKey).where(
-            ApiKey.key_id == key_id, ApiKey.tenant_id == tenant_id
-        )
+        select(ApiKey).where(ApiKey.key_id == key_id, ApiKey.tenant_id == tenant_id)
     )
     api_key = result.scalar_one_or_none()
 

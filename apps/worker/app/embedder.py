@@ -13,9 +13,7 @@ logger = logging.getLogger(__name__)
 class FaceEmbedder:
     """Base class for face embedding generation"""
 
-    def embed(
-        self, face_image: np.ndarray, landmarks: Optional[np.ndarray] = None
-    ) -> List[float]:
+    def embed(self, face_image: np.ndarray, landmarks: Optional[np.ndarray] = None) -> List[float]:
         """Generate face embedding from aligned face image"""
         raise NotImplementedError
 
@@ -44,9 +42,7 @@ class InsightFaceEmbedder(FaceEmbedder):
                 self.model.prepare(ctx_id=-1)  # Use CPU, change to 0 for GPU
             else:
                 # Use default ArcFace model
-                self.model = insightface.app.FaceAnalysis(
-                    providers=["CPUExecutionProvider"]
-                )
+                self.model = insightface.app.FaceAnalysis(providers=["CPUExecutionProvider"])
                 self.model.prepare(ctx_id=-1, det_size=(640, 640))
 
             logger.info("InsightFace model initialized successfully")
@@ -92,9 +88,7 @@ class InsightFaceEmbedder(FaceEmbedder):
         )
         return aligned
 
-    def embed(
-        self, face_image: np.ndarray, landmarks: Optional[np.ndarray] = None
-    ) -> List[float]:
+    def embed(self, face_image: np.ndarray, landmarks: Optional[np.ndarray] = None) -> List[float]:
         """Generate 512-dimensional face embedding using ArcFace"""
         if self.model is None:
             return self._generate_mock_embedding(face_image, landmarks)
@@ -188,9 +182,7 @@ class InsightFaceEmbedder(FaceEmbedder):
             std = float(np.std(small) + 1e-6)
             stats = np.array([mean, std, mean / (std + 1e-6)], dtype=np.float32)
 
-            base = np.concatenate(
-                [lf.astype(np.float32), hist.astype(np.float32), stats]
-            )
+            base = np.concatenate([lf.astype(np.float32), hist.astype(np.float32), stats])
 
             # Pad deterministically to 512D
             if base.size >= 512:
@@ -223,9 +215,7 @@ class MockEmbedder(FaceEmbedder):
         """Simple resize for alignment"""
         return cv2.resize(image, (112, 112))
 
-    def embed(
-        self, face_image: np.ndarray, landmarks: Optional[np.ndarray] = None
-    ) -> List[float]:
+    def embed(self, face_image: np.ndarray, landmarks: Optional[np.ndarray] = None) -> List[float]:
         """Generate mock embedding based on image properties"""
         # Create deterministic embedding based on image statistics
         gray = (

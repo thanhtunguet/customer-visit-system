@@ -1,13 +1,15 @@
 import asyncio
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import AsyncGenerator, Generator
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import create_engine
+from sqlalchemy import BigInteger, create_engine
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session, sessionmaker
 
 # Set test environment variables before importing app
@@ -17,6 +19,12 @@ os.environ["ENV"] = "test"
 from apps.api.app.core.database import get_db, get_db_session
 from apps.api.app.main import app
 from apps.api.app.models.database import Base
+
+
+@compiles(BigInteger, "sqlite")
+def compile_bigint_as_integer(_type, _compiler, **_kw):
+    """Match PostgreSQL's generated integer primary keys in SQLite tests."""
+    return "INTEGER"
 
 
 @pytest.fixture
@@ -30,9 +38,7 @@ def db_context(tmp_path: Path):
     Base.metadata.create_all(bind=sync_engine)
 
     async_engine = create_async_engine(async_url)
-    async_session_maker = sessionmaker(
-        async_engine, class_=AsyncSession, expire_on_commit=False
-    )
+    async_session_maker = sessionmaker(async_engine, class_=AsyncSession, expire_on_commit=False)
     sync_session_maker = sessionmaker(sync_engine, class_=Session, expire_on_commit=False)
 
     yield {
@@ -68,7 +74,20 @@ def sync_db_session(db_context) -> Generator[Session, None, None]:
 @pytest.fixture
 def mock_db_session() -> AsyncMock:
     """Mock AsyncSession for API tests that stub database access."""
-    return AsyncMock(spec=AsyncSession)
+    session = AsyncMock(spec=AsyncSession)
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None
+    result.scalars.return_value.all.return_value = []
+    session.execute.return_value = result
+
+    async def refresh_with_defaults(instance, *_args, **_kwargs):
+        now = datetime.now(timezone.utc)
+        for field in ("created_at", "updated_at"):
+            if hasattr(instance, field) and getattr(instance, field) is None:
+                setattr(instance, field, now)
+
+    session.refresh.side_effect = refresh_with_defaults
+    return session
 
 
 @pytest.fixture

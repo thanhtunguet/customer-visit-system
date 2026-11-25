@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Temporary bootstrap endpoint - DO NOT USE IN PRODUCTION"""
+
 import hashlib
 import os
 import sys
@@ -30,15 +31,13 @@ async def setup_worker(db: Session = Depends(get_db)):
 
         # Insert tenant
         db.execute(
-            text(
-                """
+            text("""
             INSERT INTO tenants (tenant_id, name, description, is_active, created_at, updated_at)
             VALUES (:tenant_id, :name, :description, :is_active, :created_at, :updated_at)
             ON CONFLICT (tenant_id) DO UPDATE SET
                 name = EXCLUDED.name,
                 updated_at = EXCLUDED.updated_at
-        """
-            ),
+        """),
             {
                 "tenant_id": tenant_id,
                 "name": tenant_name,
@@ -51,13 +50,11 @@ async def setup_worker(db: Session = Depends(get_db)):
 
         # Insert API key
         db.execute(
-            text(
-                """
+            text("""
             INSERT INTO api_keys (tenant_id, hashed_key, name, role, is_active, created_at)
             VALUES (:tenant_id, :hashed_key, :name, :role, :is_active, :created_at)
             ON CONFLICT (tenant_id, hashed_key) DO NOTHING
-        """
-            ),
+        """),
             {
                 "tenant_id": tenant_id,
                 "hashed_key": key_hash,

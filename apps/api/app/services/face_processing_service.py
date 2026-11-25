@@ -59,9 +59,7 @@ class FaceProcessingService:
                     config="",
                     input_size=(320, 320),
                     score_threshold=self.face_detection_confidence_threshold,
-                    nms_threshold=float(
-                        os.getenv("API_FACE_DETECTION_NMS_THRESHOLD", "0.3")
-                    ),
+                    nms_threshold=float(os.getenv("API_FACE_DETECTION_NMS_THRESHOLD", "0.3")),
                     top_k=int(os.getenv("API_FACE_DETECTION_TOP_K", "5000")),
                 )
                 self.face_detector_backend = "yunet"
@@ -86,9 +84,7 @@ class FaceProcessingService:
         try:
             # Initialize face recognition model - placeholder for actual implementation
             # In production, use InsightFace ArcFace or similar
-            self.face_embedder = (
-                True  # Simple flag to indicate embedder is "initialized"
-            )
+            self.face_embedder = True  # Simple flag to indicate embedder is "initialized"
             logger.info("Face embedder initialized (placeholder)")
         except Exception as e:
             logger.error(f"Failed to initialize face embedder: {e}")
@@ -117,9 +113,7 @@ class FaceProcessingService:
 
         return None
 
-    def _build_landmarks_from_bbox(
-        self, x: int, y: int, w: int, h: int
-    ) -> List[List[float]]:
+    def _build_landmarks_from_bbox(self, x: int, y: int, w: int, h: int) -> List[List[float]]:
         """Fallback 5-point landmarks synthesized from bbox geometry."""
         center_x, _center_y = x + w // 2, y + h // 2
         eye_y = y + h // 3
@@ -290,9 +284,7 @@ class FaceProcessingService:
             logger.error(f"Face detection failed: {e}")
             return []
 
-    def extract_face_embedding(
-        self, image: ArrayType, landmarks: List[List[float]]
-    ) -> List[float]:
+    def extract_face_embedding(self, image: ArrayType, landmarks: List[List[float]]) -> List[float]:
         """
         Extract a more sophisticated 512D embedding from an aligned face region.
 
@@ -314,9 +306,7 @@ class FaceProcessingService:
             try:
                 from skimage import feature
 
-                lbp = feature.local_binary_pattern(
-                    standard_size, P=8, R=1, method="uniform"
-                )
+                lbp = feature.local_binary_pattern(standard_size, P=8, R=1, method="uniform")
                 lbp_hist, _ = np.histogram(lbp.ravel(), bins=64, range=(0, 64))
                 features.extend(lbp_hist.astype(np.float32))
             except ImportError:
@@ -338,12 +328,8 @@ class FaceProcessingService:
             regions = [
                 standard_size[: h // 2, : w // 2],  # Top-left (eyes region)
                 standard_size[: h // 2, w // 2 :],  # Top-right (eyes region)
-                standard_size[
-                    h // 3 : 2 * h // 3, w // 4 : 3 * w // 4
-                ],  # Center (nose region)
-                standard_size[
-                    2 * h // 3 :, w // 4 : 3 * w // 4
-                ],  # Bottom (mouth region)
+                standard_size[h // 3 : 2 * h // 3, w // 4 : 3 * w // 4],  # Center (nose region)
+                standard_size[2 * h // 3 :, w // 4 : 3 * w // 4],  # Bottom (mouth region)
             ]
 
             for region in regions:
@@ -356,9 +342,7 @@ class FaceProcessingService:
             # 4. Landmark-based geometric features (32 dims)
             if len(landmarks) >= 5:
                 # Eye distance
-                eye_dist = np.linalg.norm(
-                    np.array(landmarks[1]) - np.array(landmarks[0])
-                )
+                eye_dist = np.linalg.norm(np.array(landmarks[1]) - np.array(landmarks[0]))
 
                 # Face proportions
                 face_width = max(landmark[0] for landmark in landmarks) - min(
@@ -439,9 +423,7 @@ class FaceProcessingService:
 
                 # Pad to 96 dimensions
                 while len(gabor_responses) < 96:
-                    gabor_responses.extend(
-                        gabor_responses[: min(12, len(gabor_responses))]
-                    )
+                    gabor_responses.extend(gabor_responses[: min(12, len(gabor_responses))])
 
                 features.extend(np.array(gabor_responses[:96], dtype=np.float32))
 
@@ -521,9 +503,7 @@ class FaceProcessingService:
                 vec[0] = 1.0
                 return vec.tolist()
 
-    def _extract_face_region(
-        self, image: ArrayType, landmarks: List[List[float]]
-    ) -> ArrayType:
+    def _extract_face_region(self, image: ArrayType, landmarks: List[List[float]]) -> ArrayType:
         """Extract face region using enhanced cropping algorithm."""
         try:
             from .face_cropper import api_face_cropper
@@ -595,9 +575,7 @@ class FaceProcessingService:
                 return face_region
 
             except Exception as fallback_error:
-                logger.error(
-                    f"Fallback face region extraction failed: {fallback_error}"
-                )
+                logger.error(f"Fallback face region extraction failed: {fallback_error}")
                 return np.zeros((112, 112, 3), dtype=np.uint8)
 
     async def upload_image_to_minio(
@@ -695,10 +673,7 @@ class FaceProcessingService:
                 elif isinstance(obj, list):
                     return [ensure_json_serializable(item) for item in obj]
                 elif isinstance(obj, dict):
-                    return {
-                        key: ensure_json_serializable(value)
-                        for key, value in obj.items()
-                    }
+                    return {key: ensure_json_serializable(value) for key, value in obj.items()}
                 else:
                     return obj
 
@@ -721,9 +696,7 @@ class FaceProcessingService:
             logger.error(f"Face processing failed: {e}")
             return {"success": False, "error": str(e), "face_count": 0}
 
-    async def process_customer_faces_from_image(
-        self, base64_image: str, tenant_id: str
-    ) -> Dict:
+    async def process_customer_faces_from_image(self, base64_image: str, tenant_id: str) -> Dict:
         """
         Process all faces in an uploaded image for customer detection.
         Unlike staff processing which only uses the first face, this processes ALL faces.
@@ -794,8 +767,7 @@ class FaceProcessingService:
                             return [ensure_json_serializable(item) for item in obj]
                         elif isinstance(obj, dict):
                             return {
-                                key: ensure_json_serializable(value)
-                                for key, value in obj.items()
+                                key: ensure_json_serializable(value) for key, value in obj.items()
                             }
                         else:
                             return obj
@@ -836,9 +808,7 @@ class FaceProcessingService:
                 "total_detected": len(face_results),
             }
 
-            logger.info(
-                f"Successfully processed {len(processed_faces)} faces from uploaded image"
-            )
+            logger.info(f"Successfully processed {len(processed_faces)} faces from uploaded image")
             return result
 
         except Exception as e:
@@ -871,9 +841,7 @@ class FaceProcessingService:
             # Compare against staff embeddings
             matches = []
             for staff_data in staff_embeddings:
-                similarity = self._calculate_similarity(
-                    test_embedding, staff_data["embedding"]
-                )
+                similarity = self._calculate_similarity(test_embedding, staff_data["embedding"])
                 matches.append(
                     {
                         "staff_id": staff_data["staff_id"],
@@ -906,9 +874,7 @@ class FaceProcessingService:
             logger.error(f"Face recognition test failed: {e}")
             return {"success": False, "error": str(e), "matches": []}
 
-    def _calculate_similarity(
-        self, embedding1: List[float], embedding2: List[float]
-    ) -> float:
+    def _calculate_similarity(self, embedding1: List[float], embedding2: List[float]) -> float:
         """Calculate cosine similarity between two embeddings."""
         try:
             if not embedding1 or not embedding2 or len(embedding1) != len(embedding2):
@@ -1099,10 +1065,7 @@ class FaceProcessingService:
                 elif isinstance(obj, list):
                     return [ensure_json_serializable(item) for item in obj]
                 elif isinstance(obj, dict):
-                    return {
-                        key: ensure_json_serializable(value)
-                        for key, value in obj.items()
-                    }
+                    return {key: ensure_json_serializable(value) for key, value in obj.items()}
                 else:
                     return obj
 
@@ -1127,9 +1090,7 @@ class FaceProcessingService:
         except Exception as e:
             logger.error(f"Enhanced face processing failed: {e}")
             # Fallback to original processing
-            return await self.process_staff_face_image(
-                base64_image, tenant_id, staff_id
-            )
+            return await self.process_staff_face_image(base64_image, tenant_id, staff_id)
 
     async def process_customer_faces_from_image_enhanced(
         self, base64_image: str, tenant_id: str
@@ -1163,9 +1124,7 @@ class FaceProcessingService:
                     "faces": [],
                 }
 
-            logger.info(
-                f"Detected {len(face_results)} faces in uploaded customer image"
-            )
+            logger.info(f"Detected {len(face_results)} faces in uploaded customer image")
 
             # Process ALL faces with enhanced cropping
             processed_faces = []
@@ -1199,8 +1158,7 @@ class FaceProcessingService:
                             return [ensure_json_serializable(item) for item in obj]
                         elif isinstance(obj, dict):
                             return {
-                                key: ensure_json_serializable(value)
-                                for key, value in obj.items()
+                                key: ensure_json_serializable(value) for key, value in obj.items()
                             }
                         else:
                             return obj

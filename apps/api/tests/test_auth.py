@@ -10,9 +10,7 @@ from apps.api.app.models.database import ApiKey, Tenant, User, UserRole
 
 def test_jwt_minting_and_verification():
     """Test JWT token creation and verification"""
-    token = mint_jwt(
-        sub="test-user", role="tenant_admin", tenant_id="t-test", ttl_sec=3600
-    )
+    token = mint_jwt(sub="test-user", role="tenant_admin", tenant_id="t-test", ttl_sec=3600)
 
     assert isinstance(token, str)
     assert len(token) > 0
@@ -25,9 +23,7 @@ def test_jwt_minting_and_verification():
 
 
 @pytest.mark.asyncio
-async def test_api_key_authentication(
-    async_client: AsyncClient, db_session: AsyncSession
-):
+async def test_api_key_authentication(async_client: AsyncClient, db_session: AsyncSession):
     """Test API key authentication flow"""
     tenant = Tenant(tenant_id="t-test", name="Test Tenant", is_active=True)
     db_session.add(tenant)
@@ -78,9 +74,7 @@ async def test_invalid_api_key(async_client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_password_authentication(
-    async_client: AsyncClient, db_session: AsyncSession
-):
+async def test_password_authentication(async_client: AsyncClient, db_session: AsyncSession):
     """Test password-based authentication (dev mode)"""
     tenant = Tenant(tenant_id="t-test", name="Test Tenant", is_active=True)
     db_session.add(tenant)
@@ -121,9 +115,7 @@ async def test_protected_endpoint_without_token(async_client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_protected_endpoint_with_token(
-    async_client: AsyncClient, db_session: AsyncSession
-):
+async def test_protected_endpoint_with_token(async_client: AsyncClient, db_session: AsyncSession):
     """Test protected endpoint works with valid token"""
     tenant = Tenant(tenant_id="t-test", name="Test Tenant", is_active=True)
     db_session.add(tenant)
@@ -151,9 +143,7 @@ async def test_protected_endpoint_with_token(
     token = token_response.json()["access_token"]
 
     # Use token
-    response = await async_client.get(
-        "/v1/me", headers={"Authorization": f"Bearer {token}"}
-    )
+    response = await async_client.get("/v1/me", headers={"Authorization": f"Bearer {token}"})
 
     assert response.status_code == 200
     data = response.json()

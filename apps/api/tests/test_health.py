@@ -40,9 +40,7 @@ async def test_token_and_me(async_client: AsyncClient, db_session: AsyncSession)
     )
     assert r.status_code == 200
     token = r.json()["access_token"]
-    r2 = await async_client.get(
-        "/v1/me", headers={"Authorization": f"Bearer {token}"}
-    )
+    r2 = await async_client.get("/v1/me", headers={"Authorization": f"Bearer {token}"})
     assert r2.status_code == 200
     assert r2.json()["tenant_id"] == "t1"
     assert r2.json()["role"] == "worker"

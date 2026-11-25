@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 import cv2
 import httpx
 import numpy as np
+
 from common.models import FaceDetectedEvent
 
 from .camera_manager import CameraManager
@@ -133,15 +134,9 @@ async def simulate_event_with_image(token: str, client: httpx.AsyncClient) -> No
     evt = FaceDetectedEvent(
         tenant_id=TENANT_ID,
         site_id=int(SITE_ID),
-        camera_id=(
-            int(CAMERA_ID.split("-")[1])
-            if CAMERA_ID.startswith("c-")
-            else int(CAMERA_ID)
-        ),
+        camera_id=(int(CAMERA_ID.split("-")[1]) if CAMERA_ID.startswith("c-") else int(CAMERA_ID)),
         timestamp=datetime.now(timezone.utc),
-        embedding=[
-            np.random.random() for _ in range(512)
-        ],  # Random but realistic embedding
+        embedding=[np.random.random() for _ in range(512)],  # Random but realistic embedding
         bbox=face_bbox,  # Coordinates matching the actual face in the image
         snapshot_url=None,  # No longer needed - sending image directly
     )
@@ -221,9 +216,7 @@ class WorkerConfig:
         site_id_str = os.getenv("SITE_ID", "1")
         # Handle both prefixed (s-1) and plain (1) formats
         self.site_id = (
-            int(site_id_str.split("-")[1])
-            if site_id_str.startswith("s-")
-            else int(site_id_str)
+            int(site_id_str.split("-")[1]) if site_id_str.startswith("s-") else int(site_id_str)
         )
         # camera_id is now assigned by backend, not from env
         self.camera_id = None  # Will be set by WorkerClient after registration
@@ -231,9 +224,7 @@ class WorkerConfig:
 
         # Worker Configuration
         self.detector_type = os.getenv("DETECTOR_TYPE", "yunet")  # yunet, mock
-        self.embedder_type = os.getenv(
-            "EMBEDDER_TYPE", "insightface"
-        )  # insightface, mock
+        self.embedder_type = os.getenv("EMBEDDER_TYPE", "insightface")  # insightface, mock
         self.worker_fps = int(os.getenv("WORKER_FPS", "5"))
         self.confidence_threshold = float(
             os.getenv("CONFIDENCE_THRESHOLD", "0.6")
@@ -253,12 +244,8 @@ class WorkerConfig:
 
         # Retry and Queue Configuration
         self.max_api_retries = int(os.getenv("MAX_API_RETRIES", "3"))
-        self.max_camera_reconnect_attempts = int(
-            os.getenv("MAX_CAMERA_RECONNECT_ATTEMPTS", "5")
-        )
-        self.failed_event_retry_interval = int(
-            os.getenv("FAILED_EVENT_RETRY_INTERVAL", "30")
-        )
+        self.max_camera_reconnect_attempts = int(os.getenv("MAX_CAMERA_RECONNECT_ATTEMPTS", "5"))
+        self.failed_event_retry_interval = int(os.getenv("FAILED_EVENT_RETRY_INTERVAL", "30"))
         self.max_queue_retries = int(os.getenv("MAX_QUEUE_RETRIES", "5"))
 
         # Logging
@@ -267,22 +254,16 @@ class WorkerConfig:
     def validate(self):
         """Validate configuration and log warnings for important settings"""
         if not self.worker_api_key or self.worker_api_key == "dev-secret":
-            logger.warning(
-                "Using default API key - this should be changed in production"
-            )
+            logger.warning("Using default API key - this should be changed in production")
 
         if self.mock_mode:
-            logger.info(
-                "Running in MOCK MODE - no real cameras or ML models will be used"
-            )
+            logger.info("Running in MOCK MODE - no real cameras or ML models will be used")
 
         if not self.rtsp_url and self.usb_camera is None:
             logger.warning("No camera source configured (RTSP_URL or USB_CAMERA)")
 
         if self.worker_fps > 10:
-            logger.warning(
-                f"High FPS setting ({self.worker_fps}) may impact performance"
-            )
+            logger.warning(f"High FPS setting ({self.worker_fps}) may impact performance")
 
         logger.info(
             f"Worker configured: {self.detector_type} detector, {self.embedder_type} embedder, {self.worker_fps} FPS"
@@ -339,9 +320,7 @@ class FaceRecognitionWorker:
 
         # Initialize WebRTC streamer with access token
         if self.access_token:
-            await self.webrtc_streamer.initialize(
-                self.access_token, self.config.api_url
-            )
+            await self.webrtc_streamer.initialize(self.access_token, self.config.api_url)
 
         # Wire camera assignment/release callbacks so camera manager is controlled by commands
         self.worker_client.set_camera_assignment_callback(self._on_assign_camera)
@@ -354,9 +333,7 @@ class FaceRecognitionWorker:
         self.webrtc_streamer.set_camera_config_provider(self._get_camera_config_for)
 
         # Start failed event queue processor
-        self.queue_processor_task = asyncio.create_task(
-            self._process_failed_events_queue()
-        )
+        self.queue_processor_task = asyncio.create_task(self._process_failed_events_queue())
 
         # Start shutdown monitor task
         self.shutdown_monitor_task = asyncio.create_task(self._monitor_shutdown())
@@ -503,9 +480,7 @@ class FaceRecognitionWorker:
                     f"Loaded {len(self.staff_embeddings)} staff embeddings for local matching"
                 )
             else:
-                logger.warning(
-                    f"Failed to fetch staff embeddings: {response.status_code}"
-                )
+                logger.warning(f"Failed to fetch staff embeddings: {response.status_code}")
 
         except Exception as e:
             logger.warning(f"Failed to load staff embeddings: {e}")
@@ -589,19 +564,13 @@ class FaceRecognitionWorker:
                             event, face_image_bytes, retry_count = event_data
 
                         # Try to send the event
-                        result = await self._send_face_event(
-                            event, face_image_bytes, max_retries=1
-                        )
+                        result = await self._send_face_event(event, face_image_bytes, max_retries=1)
 
                         if "error" not in result:
                             processed += 1
-                            logger.info(
-                                f"Successfully processed queued event: {result}"
-                            )
+                            logger.info(f"Successfully processed queued event: {result}")
                         elif retry_count < self.config.max_queue_retries:
-                            failed_again.append(
-                                (event, face_image_bytes, retry_count + 1)
-                            )
+                            failed_again.append((event, face_image_bytes, retry_count + 1))
                         else:
                             logger.error(
                                 f"Permanently dropping event after {self.config.max_queue_retries} retries: {event.camera_id}"
@@ -660,9 +629,7 @@ class FaceRecognitionWorker:
                 img_bytes = img_buffer.tobytes()
 
                 # Validate image size (should be reasonable)
-                if (
-                    len(img_bytes) < 1000 or len(img_bytes) > 10 * 1024 * 1024
-                ):  # 1KB to 10MB
+                if len(img_bytes) < 1000 or len(img_bytes) > 10 * 1024 * 1024:  # 1KB to 10MB
                     logger.warning(f"Face image size unusual: {len(img_bytes)} bytes")
 
                 logger.debug(
@@ -671,9 +638,7 @@ class FaceRecognitionWorker:
                 return img_bytes
 
             except Exception as e:
-                logger.error(
-                    f"Unexpected encode error (attempt {attempt + 1}/{max_retries}): {e}"
-                )
+                logger.error(f"Unexpected encode error (attempt {attempt + 1}/{max_retries}): {e}")
                 if attempt < max_retries - 1:
                     await asyncio.sleep(1.0 * (attempt + 1))
                     continue
@@ -734,9 +699,7 @@ class FaceRecognitionWorker:
                 return result
 
             except httpx.TimeoutException as e:
-                logger.warning(
-                    f"Request timeout (attempt {attempt + 1}/{max_retries + 1}): {e}"
-                )
+                logger.warning(f"Request timeout (attempt {attempt + 1}/{max_retries + 1}): {e}")
             except httpx.HTTPStatusError as e:
                 if e.response.status_code == 401:
                     # Auth token expired, will be refreshed on next call
@@ -749,20 +712,12 @@ class FaceRecognitionWorker:
                     )
                 else:
                     # Client error, don't retry
-                    logger.error(
-                        f"Client error: {e.response.status_code} - {e.response.text}"
-                    )
-                    return {
-                        "error": f"HTTP {e.response.status_code}: {e.response.text}"
-                    }
+                    logger.error(f"Client error: {e.response.status_code} - {e.response.text}")
+                    return {"error": f"HTTP {e.response.status_code}: {e.response.text}"}
             except httpx.RequestError as e:
-                logger.warning(
-                    f"Request error (attempt {attempt + 1}/{max_retries + 1}): {e}"
-                )
+                logger.warning(f"Request error (attempt {attempt + 1}/{max_retries + 1}): {e}")
             except Exception as e:
-                logger.error(
-                    f"Unexpected error (attempt {attempt + 1}/{max_retries + 1}): {e}"
-                )
+                logger.error(f"Unexpected error (attempt {attempt + 1}/{max_retries + 1}): {e}")
 
             # Exponential backoff with jitter
             if attempt < max_retries:
@@ -792,10 +747,7 @@ class FaceRecognitionWorker:
 
         while True:
             try:
-                if (
-                    self.worker_client.should_shutdown()
-                    and not self._shutdown_requested
-                ):
+                if self.worker_client.should_shutdown() and not self._shutdown_requested:
                     logger.info(
                         "Shutdown monitor detected shutdown request - setting shutdown flag"
                     )
@@ -809,9 +761,7 @@ class FaceRecognitionWorker:
 
                     # If we're still here after 10 seconds, force complete shutdown
                     if self._shutdown_requested:
-                        logger.warning(
-                            "Graceful shutdown period expired, completing shutdown..."
-                        )
+                        logger.warning("Graceful shutdown period expired, completing shutdown...")
                         await self.worker_client.complete_shutdown()
 
                         # Exit the process
@@ -856,29 +806,21 @@ class FaceRecognitionWorker:
 
                 # Parse response to check backend cleanup status
                 response_data = response.json()
-                backend_cleanup_completed = response_data.get(
-                    "backend_cleanup_completed", False
-                )
+                backend_cleanup_completed = response_data.get("backend_cleanup_completed", False)
                 camera_released = response_data.get("camera_released", False)
 
                 logger.info(
                     f"✅ Successfully sent stop signal to consolidated API (attempt {attempt + 1})"
                 )
-                logger.info(
-                    f"📄 Backend response: {response_data.get('message', 'No message')}"
-                )
+                logger.info(f"📄 Backend response: {response_data.get('message', 'No message')}")
 
                 if backend_cleanup_completed:
-                    logger.info(
-                        "🎉 Backend confirmed cleanup completed - safe to shutdown"
-                    )
+                    logger.info("🎉 Backend confirmed cleanup completed - safe to shutdown")
                     if camera_released:
                         released_camera = response_data.get("released_camera_id")
                         logger.info(f"🔓 Backend released camera {released_camera}")
                 else:
-                    logger.info(
-                        "⚠️  Backend cleanup status unknown - proceeding with shutdown"
-                    )
+                    logger.info("⚠️  Backend cleanup status unknown - proceeding with shutdown")
 
                 return True
 
@@ -941,9 +883,7 @@ class FaceRecognitionWorker:
                 # Get assigned camera ID from worker client
                 assigned_camera_id = self.worker_client.get_assigned_camera()
                 if not assigned_camera_id:
-                    logger.warning(
-                        "No camera assigned to worker, skipping face processing"
-                    )
+                    logger.warning("No camera assigned to worker, skipping face processing")
                     continue
 
                 # Encode face image for API upload
@@ -1029,9 +969,7 @@ class FaceRecognitionWorker:
                     cap.set(cv2.CAP_PROP_FPS, self.config.worker_fps)
                     cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.config.frame_width)
                     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.config.frame_height)
-                    cap.set(
-                        cv2.CAP_PROP_BUFFERSIZE, 1
-                    )  # Reduce buffer to get latest frames
+                    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # Reduce buffer to get latest frames
 
                     frame_delay = 1.0 / self.config.worker_fps
                     last_process_time = 0
@@ -1050,16 +988,12 @@ class FaceRecognitionWorker:
                         # Check for shutdown signal every few frames
                         if frame_count % 10 == 0 or self.should_shutdown():
                             if self.should_shutdown():
-                                logger.info(
-                                    "Shutdown signal received, stopping camera capture"
-                                )
+                                logger.info("Shutdown signal received, stopping camera capture")
                                 break
 
                         ret, frame = cap.read()
                         if not ret:
-                            logger.warning(
-                                "Failed to read frame, attempting reconnection"
-                            )
+                            logger.warning("Failed to read frame, attempting reconnection")
                             break  # Break to outer loop for reconnection
 
                         current_time = time.time()
@@ -1088,9 +1022,7 @@ class FaceRecognitionWorker:
 
                 except Exception as camera_error:
                     logger.error(f"Camera error: {camera_error}")
-                    await self.worker_client.report_error(
-                        f"Camera error: {str(camera_error)}"
-                    )
+                    await self.worker_client.report_error(f"Camera error: {str(camera_error)}")
 
                     if cap:
                         cap.release()
@@ -1184,9 +1116,7 @@ async def main():
         else:
             # Second signal - force exit immediately
             elapsed = asyncio.get_event_loop().time() - shutdown_start_time
-            logger.warning(
-                f"Second signal received after {elapsed:.1f}s - forcing immediate exit"
-            )
+            logger.warning(f"Second signal received after {elapsed:.1f}s - forcing immediate exit")
             os._exit(1)
 
     signal.signal(signal.SIGINT, signal_handler)

@@ -26,8 +26,7 @@ from typing import Any, Callable, Dict, Optional
 import cv2
 import httpx
 import numpy as np
-from aiortc import (RTCIceCandidate, RTCPeerConnection, RTCSessionDescription,
-                    VideoStreamTrack)
+from aiortc import RTCIceCandidate, RTCPeerConnection, RTCSessionDescription, VideoStreamTrack
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 from websockets.protocol import State
@@ -100,28 +99,18 @@ class WebRTCStreamer:
         self.max_reconnect_attempts = 10
 
         # Optional provider to fetch camera configuration by id
-        self._camera_config_provider: Optional[
-            Callable[[int], Optional[Dict[str, Any]]]
-        ] = None
+        self._camera_config_provider: Optional[Callable[[int], Optional[Dict[str, Any]]]] = None
 
-    def set_camera_config_provider(
-        self, provider: Callable[[int], Optional[Dict[str, Any]]]
-    ):
+    def set_camera_config_provider(self, provider: Callable[[int], Optional[Dict[str, Any]]]):
         """Set a provider function to retrieve camera configuration for a camera_id."""
         self._camera_config_provider = provider
 
-    async def initialize(
-        self, access_token: str, api_base_url: str = "http://localhost:8080"
-    ):
+    async def initialize(self, access_token: str, api_base_url: str = "http://localhost:8080"):
         """Initialize WebRTC streamer and connect to signaling server"""
 
         # Build signaling WebSocket URL
-        api_ws_url = api_base_url.replace("http://", "ws://").replace(
-            "https://", "wss://"
-        )
-        self.signaling_url = (
-            f"{api_ws_url}/v1/webrtc/worker/{self.worker_id}?token={access_token}"
-        )
+        api_ws_url = api_base_url.replace("http://", "ws://").replace("https://", "wss://")
+        self.signaling_url = f"{api_ws_url}/v1/webrtc/worker/{self.worker_id}?token={access_token}"
         # Save API context for later
         self._api_base_url = api_base_url
         self._access_token = access_token
@@ -154,9 +143,7 @@ class WebRTCStreamer:
 
         while attempt < self.max_reconnect_attempts and not self.is_connected:
             try:
-                logger.info(
-                    f"Connecting to WebRTC signaling server: {self.signaling_url}"
-                )
+                logger.info(f"Connecting to WebRTC signaling server: {self.signaling_url}")
 
                 self.signaling_websocket = await connect(
                     self.signaling_url,
@@ -175,17 +162,13 @@ class WebRTCStreamer:
 
             except Exception as e:
                 attempt += 1
-                logger.error(
-                    f"Failed to connect to signaling server (attempt {attempt}): {e}"
-                )
+                logger.error(f"Failed to connect to signaling server (attempt {attempt}): {e}")
 
                 if attempt < self.max_reconnect_attempts:
                     logger.info(f"Retrying in {self.reconnect_delay} seconds...")
                     await asyncio.sleep(self.reconnect_delay)
 
-        logger.error(
-            "Failed to connect to WebRTC signaling server after maximum attempts"
-        )
+        logger.error("Failed to connect to WebRTC signaling server after maximum attempts")
 
     async def _handle_signaling_messages(self):
         """Handle incoming signaling messages from server"""
@@ -211,10 +194,7 @@ class WebRTCStreamer:
         finally:
             self.is_connected = False
             # Attempt reconnection
-            if (
-                self.signaling_websocket is None
-                or self.signaling_websocket.state is State.CLOSED
-            ):
+            if self.signaling_websocket is None or self.signaling_websocket.state is State.CLOSED:
                 logger.info("Attempting to reconnect to signaling server...")
                 await asyncio.sleep(self.reconnect_delay)
                 await self._connect_signaling()
@@ -270,9 +250,7 @@ class WebRTCStreamer:
                     except Exception as e:
                         logger.warning(f"Camera config provider error: {e}")
                 if cam_cfg:
-                    logger.info(
-                        f"Starting camera {camera_id} for WebRTC session {session_id}"
-                    )
+                    logger.info(f"Starting camera {camera_id} for WebRTC session {session_id}")
                     started = await self.camera_manager.start_camera(camera_id, cam_cfg)
                     if not started:
                         logger.warning(
@@ -285,9 +263,7 @@ class WebRTCStreamer:
                         logger.info(
                             f"Fetched camera config for {camera_id} from API; starting camera"
                         )
-                        started = await self.camera_manager.start_camera(
-                            camera_id, fetched_cfg
-                        )
+                        started = await self.camera_manager.start_camera(camera_id, fetched_cfg)
                         if not started:
                             logger.warning(
                                 f"Camera {camera_id} failed to start with fetched config; streaming black frames"
@@ -300,16 +276,11 @@ class WebRTCStreamer:
             # Wait briefly for the first frame to arrive before creating offer
             # to avoid negotiating while only black frames are present.
             warmup_attempts = 0
-            while (
-                self.camera_manager.get_latest_frame(camera_id) is None
-                and warmup_attempts < 20
-            ):
+            while self.camera_manager.get_latest_frame(camera_id) is None and warmup_attempts < 20:
                 await asyncio.sleep(0.05)  # up to ~1s
                 warmup_attempts += 1
             if warmup_attempts >= 20:
-                logger.info(
-                    f"WebRTC: no real frame yet for camera {camera_id}, proceeding anyway"
-                )
+                logger.info(f"WebRTC: no real frame yet for camera {camera_id}, proceeding anyway")
             # Create RTCPeerConnection
             pc = RTCPeerConnection()
             self.peer_connections[session_id] = pc
@@ -374,9 +345,7 @@ class WebRTCStreamer:
                             header = parts[:3]
                             pts = parts[3:]
                             preferred = [
-                                pt
-                                for pt in pts
-                                if pt_to_codec.get(pt, "").find(codec_substr) != -1
+                                pt for pt in pts if pt_to_codec.get(pt, "").find(codec_substr) != -1
                             ]
                             others = [pt for pt in pts if pt not in preferred]
                             reordered = header + preferred + others
@@ -495,9 +464,7 @@ class WebRTCStreamer:
             if self.signaling_websocket and self.signaling_websocket.state is State.OPEN:
                 await self.signaling_websocket.send(json.dumps(message))
             else:
-                logger.warning(
-                    "Cannot send signaling message - WebSocket not connected"
-                )
+                logger.warning("Cannot send signaling message - WebSocket not connected")
 
         except Exception as e:
             logger.error(f"Failed to send signaling message: {e}")
@@ -521,13 +488,9 @@ class WebRTCStreamer:
             "signaling_connected": self.is_connected,
         }
 
-    async def _fetch_camera_config(
-        self, site_id: int, camera_id: int
-    ) -> Optional[Dict[str, Any]]:
+    async def _fetch_camera_config(self, site_id: int, camera_id: int) -> Optional[Dict[str, Any]]:
         """Fetch camera details from API to build camera config."""
-        if not getattr(self, "_api_base_url", None) or not getattr(
-            self, "_access_token", None
-        ):
+        if not getattr(self, "_api_base_url", None) or not getattr(self, "_access_token", None):
             return None
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:

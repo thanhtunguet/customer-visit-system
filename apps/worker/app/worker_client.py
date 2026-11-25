@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 import httpx
+
 from common.enums.commands import WorkerCommand
 from common.enums.worker import WorkerStatus
 
@@ -95,9 +96,7 @@ class WorkerClient:
         if site_id_str.startswith("s-") and site_id_str[2:].isdigit():
             return int(site_id_str[2:])
 
-        logger.warning(
-            f"Invalid site_id format: {site_id_str}, expected integer or 's-N' format"
-        )
+        logger.warning(f"Invalid site_id format: {site_id_str}, expected integer or 's-N' format")
         return None
 
     async def initialize(self):
@@ -145,9 +144,7 @@ class WorkerClient:
             max_attempts = 3
             for attempt in range(max_attempts):
                 try:
-                    logger.info(
-                        f"Sending offline status (attempt {attempt + 1}/{max_attempts})"
-                    )
+                    logger.info(f"Sending offline status (attempt {attempt + 1}/{max_attempts})")
                     await asyncio.wait_for(
                         self._send_heartbeat(status=WorkerStatus.OFFLINE),
                         timeout=1.0,  # Very short timeout per attempt
@@ -155,15 +152,11 @@ class WorkerClient:
                     logger.info("Successfully sent offline status to backend")
                     break
                 except asyncio.TimeoutError:
-                    logger.warning(
-                        f"Timeout sending offline status (attempt {attempt + 1})"
-                    )
+                    logger.warning(f"Timeout sending offline status (attempt {attempt + 1})")
                     if attempt == max_attempts - 1:
                         logger.warning("Max attempts reached, proceeding with shutdown")
                 except Exception as e:
-                    logger.warning(
-                        f"Failed to send offline status (attempt {attempt + 1}): {e}"
-                    )
+                    logger.warning(f"Failed to send offline status (attempt {attempt + 1}): {e}")
                     if attempt == max_attempts - 1:
                         logger.warning("Max attempts reached, proceeding with shutdown")
 
@@ -289,11 +282,7 @@ class WorkerClient:
                     site_id=str(self.config.site_id) if self.config.site_id else None,
                 )
 
-                status = (
-                    "reconnected"
-                    if registration_data["is_reconnection"]
-                    else "registered"
-                )
+                status = "reconnected" if registration_data["is_reconnection"] else "registered"
                 logger.info(
                     f"Worker {status} successfully with consolidated API - ID {self.worker_id}: {result.get('message', 'Success')}"
                 )
@@ -313,25 +302,19 @@ class WorkerClient:
                     and e.response
                     and e.response.status_code in [404, 403]
                 ):
-                    logger.warning(
-                        "Clearing potentially stale worker ID for fresh registration"
-                    )
+                    logger.warning("Clearing potentially stale worker ID for fresh registration")
                     worker_id_manager.clear_worker_id()
                     # Create a new ID for potential retry
                     intended_worker_id = worker_id_manager.get_or_create_worker_id(
                         tenant_id=self.config.tenant_id,
-                        site_id=(
-                            str(self.config.site_id) if self.config.site_id else None
-                        ),
+                        site_id=(str(self.config.site_id) if self.config.site_id else None),
                     )
 
                 if attempt < self.max_registration_retries - 1:
                     wait_time = 2**attempt  # Exponential backoff
                     await asyncio.sleep(wait_time)
 
-        logger.error(
-            f"Failed to register worker after {self.max_registration_retries} attempts"
-        )
+        logger.error(f"Failed to register worker after {self.max_registration_retries} attempts")
         raise RuntimeError("Worker registration failed")
 
     async def _send_heartbeat(self, status: WorkerStatus = WorkerStatus.IDLE):
@@ -469,9 +452,8 @@ class WorkerClient:
 
     async def report_error(self, error_message: str):
         """Report error status to backend"""
-        await self._send_heartbeat(
-            status=WorkerStatus.ERROR, error_message=error_message
-        )
+        self._last_error = error_message
+        await self._send_heartbeat(status=WorkerStatus.ERROR)
 
     async def report_maintenance(self):
         """Report maintenance status to backend"""
@@ -519,9 +501,7 @@ class WorkerClient:
                 return None
 
         except Exception as e:
-            logger.error(
-                f"Failed to request camera assignment from consolidated API: {e}"
-            )
+            logger.error(f"Failed to request camera assignment from consolidated API: {e}")
             return None
 
     def get_assigned_camera(self) -> Optional[int]:
@@ -544,9 +524,7 @@ class WorkerClient:
                     self.shutdown_requested = True
                     self.shutdown_signal = shutdown_signal
 
-                    logger.warning(
-                        f"Shutdown signal received: {shutdown_signal['signal']}"
-                    )
+                    logger.warning(f"Shutdown signal received: {shutdown_signal['signal']}")
                     logger.warning(f"Requested by: {shutdown_signal['requested_by']}")
                     logger.warning(f"Message: {shutdown_signal['message']}")
 
@@ -727,10 +705,7 @@ class WorkerClient:
         self.assigned_camera_name = parameters.get("camera_name")
 
         # Call assignment callback if set (implemented by enhanced worker)
-        if (
-            hasattr(self, "_camera_assignment_callback")
-            and self._camera_assignment_callback
-        ):
+        if hasattr(self, "_camera_assignment_callback") and self._camera_assignment_callback:
             try:
                 await self._camera_assignment_callback(
                     camera_id, camera_type, rtsp_url, device_index
@@ -781,9 +756,7 @@ class WorkerClient:
             "message": f"Camera {old_camera_id} released successfully",
         }
 
-    async def _handle_start_processing_command(
-        self, parameters: dict
-    ) -> Dict[str, Any]:
+    async def _handle_start_processing_command(self, parameters: dict) -> Dict[str, Any]:
         """Handle start processing command"""
         if not self.assigned_camera_id:
             raise ValueError("Cannot start processing - no camera assigned")
@@ -793,18 +766,14 @@ class WorkerClient:
         logger.info("Processing started")
         return {"status": "processing_started", "camera_id": self.assigned_camera_id}
 
-    async def _handle_stop_processing_command(
-        self, _parameters: dict
-    ) -> Dict[str, Any]:
+    async def _handle_stop_processing_command(self, _parameters: dict) -> Dict[str, Any]:
         """Handle stop processing command"""
         # Update status to idle
         await self._send_heartbeat(WorkerStatus.IDLE)
         logger.info("Processing stopped")
         return {"status": "processing_stopped"}
 
-    async def _handle_start_streaming_command(
-        self, _parameters: dict
-    ) -> Dict[str, Any]:
+    async def _handle_start_streaming_command(self, _parameters: dict) -> Dict[str, Any]:
         """Handle start streaming command"""
         if not self.assigned_camera_id:
             raise ValueError("No camera assigned for streaming")

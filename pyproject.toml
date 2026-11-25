@@ -116,13 +116,16 @@ exclude = [
     "apps/web/dist",
     "apps/api/alembic/versions",
 ]
-# Keep rules pragmatic for monorepo; tighten later
-extend-ignore = [
+[tool.ruff.lint]
+# Keep the same stable baseline across Ruff releases. Import ordering and
+# formatting are checked separately with isort and Black.
+select = ["E", "F"]
+ignore = [
     "E501",  # line length handled by black
     "E402",  # module level import position (tests/scripts)
 ]
 
-[tool.ruff.per-file-ignores]
+[tool.ruff.lint.per-file-ignores]
 "**/__init__.py" = ["F401"]  # allow re-exports
 "apps/api/scripts/*.py" = ["T201"]  # allow print in scripts
 "apps/api/*.py" = ["T201"]         # allow print in bootstrap helpers

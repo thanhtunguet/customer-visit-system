@@ -2,6 +2,7 @@
 """
 Simple migration script to add site_id to users table
 """
+
 import asyncio
 import os
 

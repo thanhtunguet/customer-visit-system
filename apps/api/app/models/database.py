@@ -5,9 +5,22 @@ import uuid
 from datetime import datetime
 
 from passlib.context import CryptContext
-from sqlalchemy import (JSON, TIMESTAMP, BigInteger, Boolean, Column, DateTime,
-                        Enum, Float, ForeignKey, ForeignKeyConstraint, Index,
-                        Integer, String, Text)
+from sqlalchemy import (
+    JSON,
+    TIMESTAMP,
+    BigInteger,
+    Boolean,
+    Column,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -54,9 +67,7 @@ class User(Base):  # type: ignore[valid-type,misc]
     password_changed_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     created_by = Column(String(64), ForeignKey("users.user_id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     # Relationships
     tenant = relationship("Tenant", backref="users")
@@ -110,19 +121,13 @@ class Tenant(Base):  # type: ignore[valid-type,misc]
     description = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     # Relationships
     sites = relationship("Site", back_populates="tenant", cascade="all, delete-orphan")
     staff = relationship("Staff", back_populates="tenant", cascade="all, delete-orphan")
-    customers = relationship(
-        "Customer", back_populates="tenant", cascade="all, delete-orphan"
-    )
-    api_keys = relationship(
-        "ApiKey", back_populates="tenant", cascade="all, delete-orphan"
-    )
+    customers = relationship("Customer", back_populates="tenant", cascade="all, delete-orphan")
+    api_keys = relationship("ApiKey", back_populates="tenant", cascade="all, delete-orphan")
 
 
 class Site(Base):  # type: ignore[valid-type,misc]
@@ -136,15 +141,11 @@ class Site(Base):  # type: ignore[valid-type,misc]
     location = Column(Text)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     # Relationships
     tenant = relationship("Tenant", back_populates="sites")
-    cameras = relationship(
-        "Camera", back_populates="site", cascade="all, delete-orphan"
-    )
+    cameras = relationship("Camera", back_populates="site", cascade="all, delete-orphan")
 
 
 class Camera(Base):  # type: ignore[valid-type,misc]
@@ -159,9 +160,7 @@ class Camera(Base):  # type: ignore[valid-type,misc]
     device_index = Column(Integer)  # For webcam cameras (e.g., 0, 1, 2)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     # New fields for enhanced camera management
     caps = Column(
@@ -209,9 +208,7 @@ class CameraSession(Base):  # type: ignore[valid-type,misc]
         server_default=func.now(),
         onupdate=func.now(),
     )
-    created_at = Column(
-        TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
+    created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now())
 
     # Relationships
     camera = relationship("Camera", back_populates="session")
@@ -250,9 +247,7 @@ class Staff(Base):  # type: ignore[valid-type,misc]
     is_active = Column(Boolean, default=True, nullable=False)
     face_embedding = Column(Text)  # Legacy field - kept for backwards compatibility
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     # Relationships
     tenant = relationship("Tenant", back_populates="staff")
@@ -272,14 +267,10 @@ class StaffFaceImage(Base):  # type: ignore[valid-type,misc]
     image_path = Column(String(500), nullable=False)
     face_landmarks = Column(Text)  # JSON serialized landmarks (5-point)
     face_embedding = Column(Text)  # JSON serialized 512-D vector
-    image_hash = Column(
-        String(64), nullable=True
-    )  # SHA-256 hash for duplicate detection
+    image_hash = Column(String(64), nullable=True)  # SHA-256 hash for duplicate detection
     is_primary = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     # Relationships
     tenant = relationship("Tenant", overlaps="face_images")
@@ -345,9 +336,7 @@ class CustomerFaceImage(Base):  # type: ignore[valid-type,misc]
     tenant = relationship("Tenant")
 
     __table_args__ = (
-        ForeignKeyConstraint(
-            ["customer_id"], ["customers.customer_id"], ondelete="CASCADE"
-        ),
+        ForeignKeyConstraint(["customer_id"], ["customers.customer_id"], ondelete="CASCADE"),
         Index("idx_customer_face_images_tenant_customer", "tenant_id", "customer_id"),
         Index(
             "idx_customer_face_images_confidence",
@@ -356,9 +345,7 @@ class CustomerFaceImage(Base):  # type: ignore[valid-type,misc]
             "confidence_score",
         ),
         Index("idx_customer_face_images_hash", "tenant_id", "image_hash"),
-        Index(
-            "idx_customer_face_images_created", "tenant_id", "customer_id", "created_at"
-        ),
+        Index("idx_customer_face_images_created", "tenant_id", "customer_id", "created_at"),
     )
 
 
@@ -381,9 +368,7 @@ class Visit(Base):  # type: ignore[valid-type,misc]
     bbox_h = Column(Float)
 
     # Visit session fields for deduplication
-    visit_session_id = Column(
-        String(64), nullable=False, default=lambda: str(uuid.uuid4())
-    )
+    visit_session_id = Column(String(64), nullable=False, default=lambda: str(uuid.uuid4()))
     first_seen = Column(DateTime, nullable=False, default=datetime.utcnow)
     last_seen = Column(DateTime, nullable=False, default=datetime.utcnow)
     visit_duration_seconds = Column(Integer, nullable=True, default=0)
@@ -422,9 +407,7 @@ class Worker(Base):  # type: ignore[valid-type,misc]
     total_faces_processed = Column(BigInteger, default=0, nullable=False)
     registration_time = Column(DateTime, default=datetime.utcnow, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     # Relationships
     tenant = relationship("Tenant")

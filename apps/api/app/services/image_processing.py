@@ -97,9 +97,7 @@ class ImageProcessingService:
             # Ensure minimum size
             min_size = 64
             if crop_w < min_size or crop_h < min_size:
-                logger.warning(
-                    f"Face crop too small: {crop_w}x{crop_h}, using default size"
-                )
+                logger.warning(f"Face crop too small: {crop_w}x{crop_h}, using default size")
                 crop_w = crop_h = min_size
 
             # Create a synthetic face image
@@ -112,18 +110,14 @@ class ImageProcessingService:
             face_image.save(img_buffer, format="JPEG", quality=85, optimize=True)
             img_bytes = img_buffer.getvalue()
 
-            logger.debug(
-                f"Generated face crop: {crop_w}x{crop_h}, {len(img_bytes)} bytes"
-            )
+            logger.debug(f"Generated face crop: {crop_w}x{crop_h}, {len(img_bytes)} bytes")
             return img_bytes
 
         except Exception as e:
             logger.error(f"Error in sync face crop generation: {e}")
             return None
 
-    def _create_face_placeholder(
-        self, width: int, height: int, bbox: list[float]
-    ) -> Image.Image:
+    def _create_face_placeholder(self, width: int, height: int, bbox: list[float]) -> Image.Image:
         """Create a realistic face region placeholder for fallback scenarios"""
         # Create base image with neutral background
         image = Image.new("RGB", (width, height), color="#f5f5f5")
@@ -172,9 +166,7 @@ class ImageProcessingService:
             # Very subtle nose indication (just a small line)
             nose_x = face_x + face_w // 2
             nose_y = face_y + face_h // 2
-            draw.line(
-                [(nose_x, nose_y - 3), (nose_x, nose_y + 3)], fill="#e5e5e5", width=1
-            )
+            draw.line([(nose_x, nose_y - 3), (nose_x, nose_y + 3)], fill="#e5e5e5", width=1)
 
         except Exception as e:
             logger.debug(f"Error drawing face details: {e}")

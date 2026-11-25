@@ -78,16 +78,12 @@ class CustomerFaceService:
                 )
                 db.add(customer)
                 await db.flush()  # Ensure the customer is created before proceeding
-                logger.info(
-                    f"Created missing customer {customer_id} for tenant {tenant_id}"
-                )
+                logger.info(f"Created missing customer {customer_id} for tenant {tenant_id}")
 
             # Check if confidence meets minimum threshold
             # For manual uploads, use a more lenient threshold since they are curated by users
             is_manual_upload = metadata and metadata.get("source") == "manual_upload"
-            effective_threshold = (
-                0.3 if is_manual_upload else self.min_confidence_to_save
-            )
+            effective_threshold = 0.3 if is_manual_upload else self.min_confidence_to_save
 
             if confidence_score < effective_threshold:
                 logger.debug(
@@ -109,20 +105,14 @@ class CustomerFaceService:
             existing = result.scalar_one_or_none()
 
             if existing:
-                logger.debug(
-                    f"Duplicate face image detected for customer {customer_id}, skipping"
-                )
+                logger.debug(f"Duplicate face image detected for customer {customer_id}, skipping")
                 return existing
 
             # Calculate quality score
-            quality_score = await self._calculate_quality_score(
-                image_data, face_bbox, metadata
-            )
+            quality_score = await self._calculate_quality_score(image_data, face_bbox, metadata)
 
             # Upload image to MinIO
-            image_path = await self._upload_face_image(
-                tenant_id, customer_id, image_data
-            )
+            image_path = await self._upload_face_image(tenant_id, customer_id, image_data)
             if not image_path:
                 logger.error("Failed to upload face image to MinIO")
                 return None
@@ -193,17 +183,13 @@ class CustomerFaceService:
 
             # Image resolution quality
             width, height = image.size
-            resolution_score = min(
-                1.0, (width * height) / (200 * 200)
-            )  # 200x200 as baseline
+            resolution_score = min(1.0, (width * height) / (200 * 200))  # 200x200 as baseline
             quality_factors.append(resolution_score * 0.3)
 
             # Face size quality (larger faces generally better)
             if len(face_bbox) >= 4:
                 face_w, face_h = face_bbox[2], face_bbox[3]
-                face_size_score = min(
-                    1.0, min(face_w, face_h) / 100
-                )  # 100px as baseline
+                face_size_score = min(1.0, min(face_w, face_h) / 100)  # 100px as baseline
                 quality_factors.append(face_size_score * 0.3)
 
             # Metadata-based quality
@@ -239,9 +225,7 @@ class CustomerFaceService:
             import uuid
 
             # Generate unique filename with proper path structure
-            filename = (
-                f"customers/{tenant_id}/{customer_id}/face-{uuid.uuid4().hex[:8]}.jpg"
-            )
+            filename = f"customers/{tenant_id}/{customer_id}/face-{uuid.uuid4().hex[:8]}.jpg"
 
             # Upload to faces-derived bucket (run in executor to avoid blocking)
             def upload_sync():
@@ -324,9 +308,7 @@ class CustomerFaceService:
                     asc(
                         CustomerFaceImage.confidence_score
                         + func.coalesce(CustomerFaceImage.quality_score, 0.5)
-                        + func.extract(
-                            "epoch", func.now() - CustomerFaceImage.created_at
-                        )
+                        + func.extract("epoch", func.now() - CustomerFaceImage.created_at)
                         / 86400
                         * 0.01  # Small recency bonus
                     )
@@ -379,9 +361,7 @@ class CustomerFaceService:
                     asc(
                         CustomerFaceImage.confidence_score
                         + func.coalesce(CustomerFaceImage.quality_score, 0.5)
-                        + func.extract(
-                            "epoch", func.now() - CustomerFaceImage.created_at
-                        )
+                        + func.extract("epoch", func.now() - CustomerFaceImage.created_at)
                         / 86400
                         * 0.01
                     )
@@ -404,9 +384,7 @@ class CustomerFaceService:
             return len(worst_images)
 
         except Exception as e:
-            logger.error(
-                f"Error cleaning up excess images for customer {customer_id}: {e}"
-            )
+            logger.error(f"Error cleaning up excess images for customer {customer_id}: {e}")
             await db.rollback()
             return 0
 
@@ -423,10 +401,7 @@ class CustomerFaceService:
                 )
                 .where(CustomerFaceImage.tenant_id == tenant_id)
                 .group_by(CustomerFaceImage.customer_id)
-                .having(
-                    func.count(CustomerFaceImage.image_id)
-                    > self.max_images_per_customer
-                )
+                .having(func.count(CustomerFaceImage.image_id) > self.max_images_per_customer)
                 .limit(limit)
             )
 
@@ -439,9 +414,7 @@ class CustomerFaceService:
                 customer_id = customer_row.customer_id
                 current_count = customer_row.image_count
 
-                cleaned = await self.cleanup_excess_images_for_customer(
-                    db, tenant_id, customer_id
-                )
+                cleaned = await self.cleanup_excess_images_for_customer(db, tenant_id, customer_id)
                 total_cleaned += cleaned
                 customers_processed += 1
 
@@ -463,9 +436,7 @@ class CustomerFaceService:
                 "error": str(e),
             }
 
-    async def _delete_face_image_content_only(
-        self, face_image: CustomerFaceImage
-    ) -> None:
+    async def _delete_face_image_content_only(self, face_image: CustomerFaceImage) -> None:
         """Delete face image content from MinIO only (not database record)"""
         try:
             # Delete from MinIO (run in executor to avoid blocking)
@@ -490,13 +461,9 @@ class CustomerFaceService:
                     logger.warning(f"Failed to delete image from MinIO: {e}")
 
         except Exception as e:
-            logger.error(
-                f"Error deleting face image content {face_image.image_id}: {e}"
-            )
+            logger.error(f"Error deleting face image content {face_image.image_id}: {e}")
 
-    async def _delete_face_image(
-        self, db: AsyncSession, face_image: CustomerFaceImage
-    ) -> None:
+    async def _delete_face_image(self, db: AsyncSession, face_image: CustomerFaceImage) -> None:
         """Delete a face image from both MinIO and database"""
         try:
             # Delete content first
@@ -545,9 +512,7 @@ class CustomerFaceService:
                 )
                 return []
             else:
-                logger.error(
-                    f"Error getting face images for customer {customer_id}: {e}"
-                )
+                logger.error(f"Error getting face images for customer {customer_id}: {e}")
                 return []
 
     async def get_best_customer_embeddings(
@@ -565,9 +530,7 @@ class CustomerFaceService:
             return [img.embedding for img in images if img.embedding]
 
         except Exception as e:
-            logger.error(
-                f"Error getting best embeddings for customer {customer_id}: {e}"
-            )
+            logger.error(f"Error getting best embeddings for customer {customer_id}: {e}")
             return []
 
 

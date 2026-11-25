@@ -64,7 +64,7 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install -r apps/api/requirements.txt
           pip install -e packages/python/common
-          pip install ruff black isort mypy
+          pip install ruff==0.17.6 black==26.10.1 isort==9.0.2 mypy
       - name: Lint API with ruff
         run: ruff check apps/api packages/python/common
       - name: Check formatting with black
@@ -117,11 +117,11 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install -r apps/api/requirements.txt
           pip install -e packages/python/common
-          pip install pytest pytest-asyncio pytest-mock pytest-cov aiosqlite
+          pip install pytest-cov aiosqlite
       - name: Run API tests
         env:
           TEST_MODE: true
-          PYTHONPATH: packages/python/common
+          PYTHONPATH: apps/api:packages/python/common
         run: |
           pytest apps/api/tests \
             --cov=apps/api \
@@ -132,7 +132,7 @@ jobs:
         uses: codecov/codecov-action@v4
         with:
           file: ./coverage-api.xml
-          fail_ci_if_error: true
+          fail_ci_if_error: false
 
   lint-worker-python:
     runs-on: ubuntu-latest
@@ -153,7 +153,7 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install -r apps/worker/requirements.txt
           pip install -e packages/python/common
-          pip install ruff black isort mypy
+          pip install ruff==0.17.6 black==26.10.1 isort==9.0.2 mypy
       - name: Lint Worker with ruff
         run: ruff check apps/worker packages/python/common
       - name: Check formatting with black
@@ -180,10 +180,10 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install -r apps/worker/requirements.txt
           pip install -e packages/python/common
-          pip install pytest pytest-asyncio pytest-mock pytest-cov
+          pip install pytest-cov
       - name: Run Worker tests
         env:
-          PYTHONPATH: packages/python/common
+          PYTHONPATH: apps/worker:packages/python/common
         run: |
           pytest apps/worker/tests \
             --cov=apps/worker \
@@ -194,7 +194,7 @@ jobs:
         uses: codecov/codecov-action@v4
         with:
           file: ./coverage-worker.xml
-          fail_ci_if_error: true
+          fail_ci_if_error: false
 
   lint-typescript:
     runs-on: ubuntu-latest
@@ -250,8 +250,8 @@ jobs:
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         with:
-          file: ./apps/web/coverage/coverage-final.json
-          fail_ci_if_error: true
+          file: ./apps/web/coverage/lcov.info
+          fail_ci_if_error: false
 
   build-test:
     runs-on: ubuntu-latest

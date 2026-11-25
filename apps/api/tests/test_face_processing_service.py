@@ -2,7 +2,7 @@
 
 import base64
 import io
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 import numpy as np
 import pytest
@@ -65,9 +65,7 @@ def test_decode_base64_image_invalid_data(face_processing_service):
 
 
 @patch("cv2.FaceDetectorYN")
-def test_detect_faces_and_landmarks_success(
-    mock_detector_class, face_processing_service
-):
+def test_detect_faces_and_landmarks_success(mock_detector_class, face_processing_service):
     """Test successful face detection and landmark extraction."""
     # Mock the detector
     mock_detector = MagicMock()
@@ -76,9 +74,7 @@ def test_detect_faces_and_landmarks_success(
 
     # Mock face detection result
     # Format: [x, y, w, h, x_re, y_re, x_le, y_le, x_nt, y_nt, x_rcm, y_rcm, x_lcm, y_lcm, score]
-    mock_faces = np.array(
-        [[50, 50, 100, 100, 70, 70, 90, 70, 80, 90, 75, 95, 85, 95, 0.95]]
-    )
+    mock_faces = np.array([[50, 50, 100, 100, 70, 70, 90, 70, 80, 90, 75, 95, 85, 95, 0.95]])
     mock_detector.detect.return_value = (None, mock_faces)
 
     # Create test image
@@ -90,7 +86,7 @@ def test_detect_faces_and_landmarks_success(
     face_data = result[0]
     assert face_data["bbox"] == [50, 50, 100, 100]
     assert len(face_data["landmarks"]) == 5  # 5-point landmarks
-    assert face_data["confidence"] == 0.95
+    assert face_data["confidence"] == pytest.approx(0.95)
 
 
 def test_detect_faces_and_landmarks_no_faces(face_processing_service):
@@ -179,7 +175,7 @@ def test_extract_face_region(face_processing_service):
     result = face_processing_service._extract_face_region(test_image, test_landmarks)
 
     assert isinstance(result, np.ndarray)
-    assert result.shape == (112, 112, 3)  # Standard face size
+    assert result.shape == (224, 224, 3)  # Configured target size
     assert result.dtype == np.uint8
 
 
@@ -189,7 +185,7 @@ async def test_upload_image_to_minio_success(face_processing_service):
     test_image = np.random.randint(0, 255, (200, 200, 3), dtype=np.uint8)
 
     with patch(
-        "app.services.face_processing_service.minio_client.upload_file"
+        "apps.api.app.services.face_processing_service.minio_client.upload_image"
     ) as mock_upload:
         mock_upload.return_value = None
 
@@ -200,17 +196,15 @@ async def test_upload_image_to_minio_success(face_processing_service):
         expected_path = "staff-faces/tenant-123/image-456.jpg"
         assert result == expected_path
         mock_upload.assert_called_once_with(
-            bucket_name="faces-derived",
+            bucket="faces-derived",
             object_name=expected_path,
-            file_data=pytest.any(bytes),
+            data=ANY,
             content_type="image/jpeg",
         )
 
 
 @pytest.mark.asyncio
-async def test_process_staff_face_image_success(
-    face_processing_service, sample_base64_image
-):
+async def test_process_staff_face_image_success(face_processing_service, sample_base64_image):
     """Test complete face image processing pipeline."""
     # Mock face detection
     mock_faces = [
@@ -238,14 +232,17 @@ async def test_process_staff_face_image_success(
                 "upload_image_to_minio",
                 return_value="test-path.jpg",
             ):
-                with patch("uuid.uuid4", return_value=MagicMock(hex="test-uuid")):
+                with patch(
+                    "uuid.uuid4",
+                    return_value=__import__("uuid").UUID("00000000-0000-0000-0000-000000000001"),
+                ):
 
                     result = await face_processing_service.process_staff_face_image(
                         sample_base64_image, "tenant-123", 456
                     )
 
     assert result["success"] is True
-    assert result["image_id"] == "test-uuid"
+    assert result["image_id"] == "00000000-0000-0000-0000-000000000001"
     assert result["image_path"] == "test-path.jpg"
     assert len(result["landmarks"]) == 5
     assert len(result["embedding"]) == 512
@@ -254,13 +251,9 @@ async def test_process_staff_face_image_success(
 
 
 @pytest.mark.asyncio
-async def test_process_staff_face_image_no_faces(
-    face_processing_service, sample_base64_image
-):
+async def test_process_staff_face_image_no_faces(face_processing_service, sample_base64_image):
     """Test face processing when no faces are detected."""
-    with patch.object(
-        face_processing_service, "detect_faces_and_landmarks", return_value=[]
-    ):
+    with patch.object(face_processing_service, "detect_faces_and_landmarks", return_value=[]):
         result = await face_processing_service.process_staff_face_image(
             sample_base64_image, "tenant-123", 456
         )
@@ -271,9 +264,7 @@ async def test_process_staff_face_image_no_faces(
 
 
 @pytest.mark.asyncio
-async def test_test_face_recognition_success(
-    face_processing_service, sample_base64_image
-):
+async def test_test_face_recognition_success(face_processing_service, sample_base64_image):
     """Test face recognition testing functionality."""
     # Mock staff embeddings
     staff_embeddings = [
@@ -322,9 +313,7 @@ async def test_test_face_recognition_success(
 
     assert result["success"] is True
     assert len(result["matches"]) == 2
-    assert (
-        result["matches"][0]["staff_id"] == 123
-    )  # John Doe should be first (better match)
+    assert result["matches"][0]["staff_id"] == 123  # John Doe should be first (better match)
     assert result["best_match"]["staff_id"] == 123
     assert result["processing_info"]["test_face_detected"] is True
     assert result["processing_info"]["test_confidence"] == 0.88
@@ -332,13 +321,9 @@ async def test_test_face_recognition_success(
 
 
 @pytest.mark.asyncio
-async def test_test_face_recognition_no_face_detected(
-    face_processing_service, sample_base64_image
-):
+async def test_test_face_recognition_no_face_detected(face_processing_service, sample_base64_image):
     """Test face recognition testing when no face is detected."""
-    with patch.object(
-        face_processing_service, "detect_faces_and_landmarks", return_value=[]
-    ):
+    with patch.object(face_processing_service, "detect_faces_and_landmarks", return_value=[]):
         result = await face_processing_service.test_face_recognition(
             sample_base64_image, "tenant-123", []
         )
@@ -381,9 +366,7 @@ def test_calculate_similarity_opposite(face_processing_service):
 def test_calculate_similarity_invalid_input(face_processing_service):
     """Test similarity calculation with invalid input."""
     # Different lengths
-    similarity = face_processing_service._calculate_similarity(
-        [1.0, 0.0], [1.0, 0.0, 0.0]
-    )
+    similarity = face_processing_service._calculate_similarity([1.0, 0.0], [1.0, 0.0, 0.0])
     assert similarity == 0.0
 
     # Empty embeddings

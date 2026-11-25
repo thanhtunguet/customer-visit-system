@@ -4,12 +4,12 @@ import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from common.models import FaceDetectedEvent
-from fastapi import (APIRouter, Depends, File, Form, HTTPException, Query,
-                     UploadFile, status)
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import and_, case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from common.models import FaceDetectedEvent
 
 from ..core.database import db, get_db_session
 from ..core.security import get_current_user
@@ -89,9 +89,7 @@ class ImageProcessingResponse(BaseModel):
 
 @router.post("/events/process-images", response_model=ImageProcessingResponse)
 async def process_uploaded_images(
-    images: List[UploadFile] = File(
-        ..., description="Raw images to process for face recognition"
-    ),
+    images: List[UploadFile] = File(..., description="Raw images to process for face recognition"),
     site_id: int = Form(..., description="Site ID where images were taken"),
     user: dict = Depends(get_current_user),
     db_session: AsyncSession = Depends(get_db_session),
@@ -146,12 +144,8 @@ async def process_uploaded_images(
                     if tag in ["DateTime", "DateTimeOriginal", "DateTimeDigitized"]:
                         try:
                             dt_str = str(exifdata[tag_id])
-                            image_timestamp = datetime.strptime(
-                                dt_str, "%Y:%m:%d %H:%M:%S"
-                            )
-                            logger.info(
-                                f"Extracted timestamp from image: {image_timestamp}"
-                            )
+                            image_timestamp = datetime.strptime(dt_str, "%Y:%m:%d %H:%M:%S")
+                            logger.info(f"Extracted timestamp from image: {image_timestamp}")
                             break
                         except Exception:
                             continue
@@ -162,26 +156,19 @@ async def process_uploaded_images(
             # Convert to base64 for the face processing service
             import base64
 
-            from ..services.face_processing_service import \
-                face_processing_service
+            from ..services.face_processing_service import face_processing_service
 
             base64_image = base64.b64encode(image_data).decode("utf-8")
             base64_image = f"data:image/jpeg;base64,{base64_image}"
 
             # Process the uploaded image to detect ALL faces (not just first one)
-            logger.info(
-                f"Processing image {image.filename} for multiple face detection"
-            )
-            face_result = (
-                await face_processing_service.process_customer_faces_from_image(
-                    base64_image, user["tenant_id"]
-                )
+            logger.info(f"Processing image {image.filename} for multiple face detection")
+            face_result = await face_processing_service.process_customer_faces_from_image(
+                base64_image, user["tenant_id"]
             )
 
             if face_result["success"]:
-                logger.info(
-                    f"Detected {face_result['face_count']} faces in {image.filename}"
-                )
+                logger.info(f"Detected {face_result['face_count']} faces in {image.filename}")
 
             if not face_result["success"]:
                 result = ImageProcessingResult(
@@ -195,9 +182,7 @@ async def process_uploaded_images(
 
                 for face_data in face_result["faces"]:
                     try:
-                        face_id = (
-                            f"face_{face_data['face_index']}_{uuid.uuid4().hex[:6]}"
-                        )
+                        face_id = f"face_{face_data['face_index']}_{uuid.uuid4().hex[:6]}"
                         logger.info(
                             f"🎭 Processing {face_id} from {image.filename} (confidence: {face_data['confidence']:.3f})"
                         )
@@ -223,9 +208,7 @@ async def process_uploaded_images(
                                 # Decode the base64 face crop for this specific face
                                 import base64
 
-                                face_image_to_save = base64.b64decode(
-                                    face_data["face_crop_b64"]
-                                )
+                                face_image_to_save = base64.b64decode(face_data["face_crop_b64"])
                                 logger.info(
                                     f"Using cropped face image for face {face_data['face_index']} ({len(face_image_to_save)} bytes)"
                                 )
@@ -303,15 +286,11 @@ async def process_uploaded_images(
                 # or the first face if none succeeded
                 if faces_processed:
                     # Find first successful result, or use first result
-                    result = next(
-                        (r for r in faces_processed if r.success), faces_processed[0]
-                    )
+                    result = next((r for r in faces_processed if r.success), faces_processed[0])
 
                     # Add info about multiple faces
                     if len(faces_processed) > 1:
-                        result.additional_info = (
-                            f"Processed {len(faces_processed)} faces total"
-                        )
+                        result.additional_info = f"Processed {len(faces_processed)} faces total"
                 else:
                     result = ImageProcessingResult(
                         success=False,
@@ -323,9 +302,7 @@ async def process_uploaded_images(
 
         except Exception as e:
             results.append(
-                ImageProcessingResult(
-                    success=False, error=f"Processing error: {str(e)}"
-                )
+                ImageProcessingResult(success=False, error=f"Processing error: {str(e)}")
             )
             failed_count += 1
 
@@ -368,9 +345,7 @@ async def list_visits(
     start_time: Optional[datetime] = Query(None),
     end_time: Optional[datetime] = Query(None),
     limit: int = Query(50, le=100),  # Reduced max limit for better performance
-    cursor: Optional[str] = Query(
-        None, description="Cursor for pagination (visit timestamp)"
-    ),
+    cursor: Optional[str] = Query(None, description="Cursor for pagination (visit timestamp)"),
     user: dict = Depends(get_current_user),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -395,9 +370,7 @@ async def list_visits(
     # Cursor-based pagination
     if cursor:
         try:
-            cursor_time = datetime.fromisoformat(cursor.replace("Z", "+00:00")).replace(
-                tzinfo=None
-            )
+            cursor_time = datetime.fromisoformat(cursor.replace("Z", "+00:00")).replace(tzinfo=None)
             query = query.where(Visit.last_seen < cursor_time)
         except Exception as e:
             logger.warning(f"Invalid cursor format: {cursor}, error: {e}")
@@ -426,9 +399,7 @@ async def list_visits(
                 # Check if it's a MinIO s3:// path or already a URL
                 if visit.image_path.startswith("s3://"):
                     # Extract bucket and object name from s3://bucket/object format
-                    path_parts = visit.image_path[5:].split(
-                        "/", 1
-                    )  # Remove 's3://' prefix
+                    path_parts = visit.image_path[5:].split("/", 1)  # Remove 's3://' prefix
                     if len(path_parts) == 2:
                         bucket, object_name = path_parts
                         image_url = minio_client.get_presigned_url(bucket, object_name)
@@ -442,18 +413,12 @@ async def list_visits(
                     if visit.image_path.startswith("visits-faces/"):
                         # API-generated face crops are in faces-derived bucket
                         object_path = visit.image_path.replace("visits-faces/", "")
-                        image_url = minio_client.get_presigned_url(
-                            "faces-derived", object_path
-                        )
+                        image_url = minio_client.get_presigned_url("faces-derived", object_path)
                     else:
                         # Assume it's a path in the faces-raw bucket
-                        image_url = minio_client.get_presigned_url(
-                            "faces-raw", visit.image_path
-                        )
+                        image_url = minio_client.get_presigned_url("faces-raw", visit.image_path)
             except Exception as e:
-                logger.warning(
-                    f"Failed to generate presigned URL for {visit.image_path}: {e}"
-                )
+                logger.warning(f"Failed to generate presigned URL for {visit.image_path}: {e}")
                 image_url = None
 
         visit_response = VisitResponse(
@@ -526,9 +491,7 @@ async def delete_visits_async(
     await db.set_tenant_context(db_session, user["tenant_id"])
 
     if not request.visit_ids:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="No visit IDs provided"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No visit IDs provided")
 
     # Quick validation that visits exist
     result = await db_session.execute(
@@ -591,9 +554,7 @@ async def merge_visits_async(
     await db.set_tenant_context(db_session, user["tenant_id"])
 
     if not request.visit_ids or len(request.visit_ids) < 2:
-        raise HTTPException(
-            status_code=400, detail="Provide at least two visit_ids to merge"
-        )
+        raise HTTPException(status_code=400, detail="Provide at least two visit_ids to merge")
 
     # Quick validation that visits exist and belong to same person (lightweight check)
     result = await db_session.execute(
@@ -623,9 +584,7 @@ async def merge_visits_async(
             status_code=400, detail="All visits must reference the same person and type"
         )
     if len(site_ids) != 1:
-        raise HTTPException(
-            status_code=400, detail="All visits must belong to the same site"
-        )
+        raise HTTPException(status_code=400, detail="All visits must belong to the same site")
 
     # Create background job
     job_id = await background_job_service.create_job(
@@ -773,9 +732,7 @@ async def remove_visit_face_detection(
             try:
                 if customer_face_image_path.startswith("customer-faces/"):
                     # Legacy format - remove the prefix
-                    object_path = customer_face_image_path.replace(
-                        "customer-faces/", ""
-                    )
+                    object_path = customer_face_image_path.replace("customer-faces/", "")
                 else:
                     # New format - use path directly
                     object_path = customer_face_image_path
@@ -894,12 +851,8 @@ async def get_visitor_report(
             time_trunc.label("period"),
             func.count().label("total_visits"),
             func.count(func.distinct(Visit.person_id)).label("unique_visitors"),
-            func.sum(case((Visit.person_type == "staff", 1), else_=0)).label(
-                "staff_visits"
-            ),
-            func.sum(case((Visit.person_type == "customer", 1), else_=0)).label(
-                "customer_visits"
-            ),
+            func.sum(case((Visit.person_type == "staff", 1), else_=0)).label("staff_visits"),
+            func.sum(case((Visit.person_type == "customer", 1), else_=0)).label("customer_visits"),
         )
         .where(Visit.tenant_id == user["tenant_id"])
         .group_by(time_trunc)
@@ -963,13 +916,9 @@ async def get_demographics_report(
     if site_id:
         visitor_type_query = visitor_type_query.where(Visit.site_id == site_id)
     if start_date:
-        visitor_type_query = visitor_type_query.where(
-            Visit.timestamp >= to_naive_utc(start_date)
-        )
+        visitor_type_query = visitor_type_query.where(Visit.timestamp >= to_naive_utc(start_date))
     if end_date:
-        visitor_type_query = visitor_type_query.where(
-            Visit.timestamp <= to_naive_utc(end_date)
-        )
+        visitor_type_query = visitor_type_query.where(Visit.timestamp <= to_naive_utc(end_date))
 
     visitor_type_result = await db_session.execute(visitor_type_query)
     visitor_types = {}

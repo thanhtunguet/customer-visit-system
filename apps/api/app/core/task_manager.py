@@ -37,9 +37,7 @@ class TaskManager:
         }
 
         # Thread pool for CPU-intensive tasks
-        self.thread_pool = ThreadPoolExecutor(
-            max_workers=4, thread_name_prefix="TaskManager"
-        )
+        self.thread_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="TaskManager")
 
         # Cleanup task
         self.cleanup_task: Optional[asyncio.Task] = None
@@ -100,14 +98,10 @@ class TaskManager:
             asyncio.Task: The created task
         """
         if len(self.active_tasks) >= self.max_concurrent_tasks:
-            raise RuntimeError(
-                f"Too many concurrent tasks ({self.max_concurrent_tasks})"
-            )
+            raise RuntimeError(f"Too many concurrent tasks ({self.max_concurrent_tasks})")
 
         if is_db_task and len(self.db_tasks) >= self.db_task_pool_size:
-            raise RuntimeError(
-                f"Too many concurrent DB tasks ({self.db_task_pool_size})"
-            )
+            raise RuntimeError(f"Too many concurrent DB tasks ({self.db_task_pool_size})")
 
         task_id = name or f"task_{int(time.time() * 1000)}"
 
@@ -127,9 +121,7 @@ class TaskManager:
         self.task_stats["db_tasks_count"] = len(self.db_tasks)
 
         # Add completion callback
-        task.add_done_callback(
-            lambda t: self._handle_task_completion(task_id, t, is_db_task)
-        )
+        task.add_done_callback(lambda t: self._handle_task_completion(task_id, t, is_db_task))
 
         logger.debug(f"Created {'DB ' if is_db_task else ''}task: {task_id}")
         return task
@@ -167,9 +159,7 @@ class TaskManager:
         finally:
             pass
 
-    def _handle_task_completion(
-        self, task_id: str, task: asyncio.Task, is_db_task: bool
-    ):
+    def _handle_task_completion(self, task_id: str, task: asyncio.Task, is_db_task: bool):
         """Handle task completion and cleanup."""
         try:
             # Remove from tracking
@@ -242,22 +232,16 @@ def create_task(
     coro, name: Optional[str] = None, timeout: Optional[float] = None
 ) -> Optional[asyncio.Task]:
     """Create a managed task (convenience function)."""
-    return task_manager.create_background_task(
-        coro, name, is_db_task=False, timeout=timeout
-    )
+    return task_manager.create_background_task(coro, name, is_db_task=False, timeout=timeout)
 
 
 def create_db_task(
     coro, name: Optional[str] = None, timeout: Optional[float] = 30.0
 ) -> Optional[asyncio.Task]:
     """Create a managed database task with default 30s timeout."""
-    return task_manager.create_background_task(
-        coro, name, is_db_task=True, timeout=timeout
-    )
+    return task_manager.create_background_task(coro, name, is_db_task=True, timeout=timeout)
 
 
 def create_broadcast_task(coro, name: Optional[str] = None) -> Optional[asyncio.Task]:
     """Create a managed broadcast task with 10s timeout."""
-    return task_manager.create_background_task(
-        coro, name, is_db_task=False, timeout=10.0
-    )
+    return task_manager.create_background_task(coro, name, is_db_task=False, timeout=10.0)

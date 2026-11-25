@@ -10,8 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..core.correlation import (get_or_create_correlation_id,
-                                get_structured_logger)
+from ..core.correlation import get_or_create_correlation_id, get_structured_logger
 from ..core.database import get_db_session
 from ..models.database import CameraSession
 from ..services.assignment_service import assignment_service
@@ -70,9 +69,7 @@ class LeaseStatusResponse(BaseModel):
 
 
 @router.post("/renew", response_model=LeaseRenewalResponse)
-async def renew_leases(
-    request: LeaseRenewalRequest, db: AsyncSession = Depends(get_db_session)
-):
+async def renew_leases(request: LeaseRenewalRequest, db: AsyncSession = Depends(get_db_session)):
     """
     Renew leases for worker's active cameras
 
@@ -90,9 +87,7 @@ async def renew_leases(
     # Validate worker exists
     worker = worker_registry.get_worker(request.worker_id)
     if not worker:
-        raise HTTPException(
-            status_code=404, detail=f"Worker {request.worker_id} not found"
-        )
+        raise HTTPException(status_code=404, detail=f"Worker {request.worker_id} not found")
 
     # Convert to assignment service format
     renewal_requests = [
@@ -135,9 +130,7 @@ async def renew_leases(
 
 
 @router.post("/reclaim", response_model=LeaseReclaimResponse)
-async def reclaim_expired_leases(
-    db: AsyncSession = Depends(get_db_session), force: bool = False
-):
+async def reclaim_expired_leases(db: AsyncSession = Depends(get_db_session), force: bool = False):
     """
     Reclaim expired leases (>90s as per updated GPT plan)
 
@@ -224,14 +217,10 @@ async def get_lease_status(
                     "state": session.state,
                     "generation": session.generation,
                     "lease_expires_at": (
-                        session.lease_expires_at.isoformat()
-                        if session.lease_expires_at
-                        else None
+                        session.lease_expires_at.isoformat() if session.lease_expires_at else None
                     ),
                     "is_expired": is_expired,
-                    "updated_at": (
-                        session.updated_at.isoformat() if session.updated_at else None
-                    ),
+                    "updated_at": (session.updated_at.isoformat() if session.updated_at else None),
                 }
             )
 
@@ -254,9 +243,7 @@ async def get_lease_status(
 
     except Exception as e:
         logger.error("lease_status_error", error=str(e), correlation_id=correlation_id)
-        raise HTTPException(
-            status_code=500, detail=f"Failed to get lease status: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to get lease status: {str(e)}")
 
 
 @router.delete("/cleanup")
@@ -335,9 +322,7 @@ async def manual_assign_camera(
         raise HTTPException(status_code=404, detail=f"Worker {worker_id} not found")
 
     if worker.tenant_id != tenant_id:
-        raise HTTPException(
-            status_code=400, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=400, detail="Worker belongs to different tenant")
 
     try:
         camera = await assignment_service.assign_camera_with_lease(
@@ -368,9 +353,7 @@ async def manual_assign_camera(
                 correlation_id=correlation_id,
             )
 
-            raise HTTPException(
-                status_code=404, detail="No available cameras found for assignment"
-            )
+            raise HTTPException(status_code=404, detail="No available cameras found for assignment")
 
     except HTTPException:
         raise

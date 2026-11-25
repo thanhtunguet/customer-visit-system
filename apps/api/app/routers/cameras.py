@@ -8,8 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.database import db, get_db_session
 from ..core.security import get_current_user, get_current_user_for_stream
 from ..models.database import Camera
-from ..schemas import (CameraCreate, CameraResponse, WebcamInfo,
-                       WebcamListResponse)
+from ..schemas import CameraCreate, CameraResponse, WebcamInfo, WebcamListResponse
 from ..services.camera_diagnostics import camera_diagnostics
 from ..services.camera_proxy_service import camera_proxy_service
 
@@ -26,9 +25,7 @@ async def list_cameras(
     await db.set_tenant_context(db_session, user["tenant_id"])
 
     result = await db_session.execute(
-        select(Camera).where(
-            and_(Camera.tenant_id == user["tenant_id"], Camera.site_id == site_id)
-        )
+        select(Camera).where(and_(Camera.tenant_id == user["tenant_id"], Camera.site_id == site_id))
     )
     cameras = result.scalars().all()
     return cameras
@@ -50,9 +47,7 @@ async def create_camera(
                 status_code=400, detail="device_index is required for webcam cameras"
             )
         if camera.device_index < 0:
-            raise HTTPException(
-                status_code=400, detail="device_index must be non-negative"
-            )
+            raise HTTPException(status_code=400, detail="device_index must be non-negative")
 
         # Check if device_index is already in use by another camera in this tenant/site
         existing_camera_result = await db_session.execute(
@@ -74,9 +69,7 @@ async def create_camera(
 
     elif camera.camera_type.value == "rtsp":
         if not camera.rtsp_url:
-            raise HTTPException(
-                status_code=400, detail="rtsp_url is required for RTSP cameras"
-            )
+            raise HTTPException(status_code=400, detail="rtsp_url is required for RTSP cameras")
         if camera.device_index is not None:
             raise HTTPException(
                 status_code=400,
@@ -98,9 +91,7 @@ async def create_camera(
     return new_camera
 
 
-@router.get(
-    "/sites/{site_id:int}/cameras/{camera_id:int}", response_model=CameraResponse
-)
+@router.get("/sites/{site_id:int}/cameras/{camera_id:int}", response_model=CameraResponse)
 async def get_camera(
     site_id: int,
     camera_id: int,
@@ -125,9 +116,7 @@ async def get_camera(
     return camera
 
 
-@router.put(
-    "/sites/{site_id:int}/cameras/{camera_id:int}", response_model=CameraResponse
-)
+@router.put("/sites/{site_id:int}/cameras/{camera_id:int}", response_model=CameraResponse)
 async def update_camera(
     site_id: int,
     camera_id: int,
@@ -223,9 +212,7 @@ async def delete_camera(
     response = {"message": "Camera deleted successfully", "camera_id": camera_id}
     if stopped_services:
         response["stopped_services"] = stopped_services
-        logger.info(
-            f"Camera {camera_id} deleted after stopping services: {stopped_services}"
-        )
+        logger.info(f"Camera {camera_id} deleted after stopping services: {stopped_services}")
 
     return response
 
@@ -358,9 +345,9 @@ async def start_camera_processing(
         raise HTTPException(status_code=400, detail="Camera is not active")
 
     # Find worker assigned to this camera
-    from app.services.camera_delegation_service import \
-        camera_delegation_service
+    from app.services.camera_delegation_service import camera_delegation_service
     from app.services.worker_command_service import worker_command_service
+
     from common.enums.commands import CommandPriority, WorkerCommand
 
     worker_id = camera_delegation_service.get_camera_worker(camera_id)
@@ -387,9 +374,7 @@ async def start_camera_processing(
 
     except Exception as e:
         logger.error(f"Error starting camera processing: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Failed to start processing: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to start processing: {str(e)}")
 
 
 @router.post("/sites/{site_id:int}/cameras/{camera_id:int}/processing/stop")
@@ -418,9 +403,9 @@ async def stop_camera_processing(
         raise HTTPException(status_code=404, detail="Camera not found")
 
     # Find worker assigned to this camera
-    from app.services.camera_delegation_service import \
-        camera_delegation_service
+    from app.services.camera_delegation_service import camera_delegation_service
     from app.services.worker_command_service import worker_command_service
+
     from common.enums.commands import CommandPriority, WorkerCommand
 
     worker_id = camera_delegation_service.get_camera_worker(camera_id)
@@ -451,9 +436,7 @@ async def stop_camera_processing(
 
     except Exception as e:
         logger.error(f"Error stopping camera processing: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Failed to stop processing: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to stop processing: {str(e)}")
 
 
 @router.get("/sites/{site_id:int}/cameras/{camera_id:int}/stream/status")
@@ -499,9 +482,7 @@ async def get_site_streaming_status(
 
     # Get all cameras in the site
     result = await db_session.execute(
-        select(Camera).where(
-            and_(Camera.tenant_id == tenant_id, Camera.site_id == site_id)
-        )
+        select(Camera).where(and_(Camera.tenant_id == tenant_id, Camera.site_id == site_id))
     )
     cameras = result.scalars().all()
 
@@ -524,9 +505,7 @@ async def get_site_streaming_status(
 
     for camera in cameras:
         # Get streaming status for this camera
-        camera_status = await camera_proxy_service.get_camera_stream_status(
-            camera.camera_id
-        )
+        camera_status = await camera_proxy_service.get_camera_stream_status(camera.camera_id)
 
         # Get worker assignment
         worker_id = camera_delegation_service.get_camera_worker(camera.camera_id)
@@ -571,23 +550,18 @@ async def get_site_streaming_status(
                 }
 
                 # Get streaming info from worker capabilities
-                if (
-                    worker_info.capabilities
-                    and "active_camera_streams" in worker_info.capabilities
-                ):
-                    worker_streaming_info["active_camera_streams"] = (
-                        worker_info.capabilities["active_camera_streams"]
-                    )
-                    worker_streaming_info["total_active_streams"] = (
-                        worker_info.capabilities.get("total_active_streams", 0)
+                if worker_info.capabilities and "active_camera_streams" in worker_info.capabilities:
+                    worker_streaming_info["active_camera_streams"] = worker_info.capabilities[
+                        "active_camera_streams"
+                    ]
+                    worker_streaming_info["total_active_streams"] = worker_info.capabilities.get(
+                        "total_active_streams", 0
                     )
 
                 streaming_status["workers"][worker_id] = worker_streaming_info
 
             # Add this camera to worker's assigned cameras list
-            streaming_status["workers"][worker_id]["assigned_cameras"].append(
-                camera.camera_id
-            )
+            streaming_status["workers"][worker_id]["assigned_cameras"].append(camera.camera_id)
 
             # Check for worker issues
             if not worker_info.is_healthy or worker_info.status not in [
@@ -615,9 +589,7 @@ async def get_streaming_overview(user: Dict = Depends(get_current_user)):
         "tenant_id": tenant_id,
         "total_workers": len(tenant_workers),
         "workers": [],
-        "camera_assignments": camera_delegation_service.list_assignments(
-            tenant_id=tenant_id
-        ),
+        "camera_assignments": camera_delegation_service.list_assignments(tenant_id=tenant_id),
         "summary": {
             "healthy_workers": 0,
             "active_workers": 0,
@@ -643,18 +615,12 @@ async def get_streaming_overview(user: Dict = Depends(get_current_user)):
 
         # Get streaming info from worker capabilities
         if worker.capabilities and "active_camera_streams" in worker.capabilities:
-            worker_info["active_camera_streams"] = worker.capabilities[
-                "active_camera_streams"
-            ]
-            worker_info["total_active_streams"] = worker.capabilities.get(
-                "total_active_streams", 0
-            )
+            worker_info["active_camera_streams"] = worker.capabilities["active_camera_streams"]
+            worker_info["total_active_streams"] = worker.capabilities.get("total_active_streams", 0)
 
             if worker_info["total_active_streams"] > 0:
                 overview["summary"]["workers_with_active_streams"] += 1
-                overview["summary"]["total_active_streams"] += worker_info[
-                    "total_active_streams"
-                ]
+                overview["summary"]["total_active_streams"] += worker_info["total_active_streams"]
 
         overview["workers"].append(worker_info)
 
@@ -843,9 +809,7 @@ async def list_available_webcams(
 
     # Strategy 1: If site_id provided, try workers assigned to that site
     if site_id:
-        site_workers = worker_registry.list_workers(
-            tenant_id=tenant_id, site_id=site_id
-        )
+        site_workers = worker_registry.list_workers(tenant_id=tenant_id, site_id=site_id)
         for worker in site_workers:
             if worker.is_healthy and worker.capabilities:
                 device_info = worker.capabilities.get("available_webcam_devices", {})

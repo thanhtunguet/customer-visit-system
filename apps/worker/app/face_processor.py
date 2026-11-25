@@ -51,9 +51,7 @@ class FaceProcessor:
         # Thread pool for CPU-intensive operations
         self.executor = ThreadPoolExecutor(max_workers=max_workers)
 
-    async def process_staff_image(
-        self, image_data: bytes, staff_id: str
-    ) -> Dict[str, Any]:
+    async def process_staff_image(self, image_data: bytes, staff_id: str) -> Dict[str, Any]:
         """
         Process a staff member's face image with enhanced pipeline
         Returns processing results including quality metrics and embeddings
@@ -102,9 +100,7 @@ class FaceProcessor:
                 "embedding": embedding,
                 "quality_score": final_quality,
                 "detector_used": best_face.get("detector"),
-                "processing_notes": self._get_processing_notes(
-                    best_face, quality_assessment
-                ),
+                "processing_notes": self._get_processing_notes(best_face, quality_assessment),
             }
 
         except Exception as e:
@@ -130,8 +126,7 @@ class FaceProcessor:
 
             # Process batch concurrently
             batch_tasks = [
-                self.process_staff_image(image_data, staff_id)
-                for image_data, staff_id in batch
+                self.process_staff_image(image_data, staff_id) for image_data, staff_id in batch
             ]
 
             batch_results = await asyncio.gather(*batch_tasks)
@@ -171,11 +166,7 @@ class FaceProcessor:
             height, width = image.shape[:2]
 
             # Convert to grayscale for analysis
-            gray = (
-                cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-                if len(image.shape) == 3
-                else image
-            )
+            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image
 
             issues = []
             quality_scores = []
@@ -193,9 +184,7 @@ class FaceProcessor:
             # 2. Brightness analysis
             brightness = gray.mean()
             brightness_score = 1.0 - abs(brightness - 128) / 128  # Optimal around 128
-            quality_scores.append(
-                brightness_score * 0.8
-            )  # Weight less than other factors
+            quality_scores.append(brightness_score * 0.8)  # Weight less than other factors
 
             if brightness < 50:
                 issues.append("Image too dark")
@@ -406,9 +395,7 @@ class FaceProcessor:
 
         return best_face
 
-    async def _generate_embedding(
-        self, image: np.ndarray, face_info: Dict
-    ) -> List[float]:
+    async def _generate_embedding(self, image: np.ndarray, face_info: Dict) -> List[float]:
         """Generate face embedding with enhanced cropping"""
 
         def generate():
@@ -430,9 +417,7 @@ class FaceProcessor:
                 y_padded = max(0, y - padding)
                 w_padded = min(image.shape[1] - x_padded, w + 2 * padding)
                 h_padded = min(image.shape[0] - y_padded, h + 2 * padding)
-                face_crop = image[
-                    y_padded : y_padded + h_padded, x_padded : x_padded + w_padded
-                ]
+                face_crop = image[y_padded : y_padded + h_padded, x_padded : x_padded + w_padded]
             else:
                 face_crop = crop_result["cropped_face"]
 
@@ -532,9 +517,7 @@ class FaceProcessor:
             suggestions.append("Ensure image is in focus and sharp")
 
         if min(quality_assessment["dimensions"]) < 200:
-            suggestions.append(
-                "Use higher resolution image (recommended: 400x400 or larger)"
-            )
+            suggestions.append("Use higher resolution image (recommended: 400x400 or larger)")
 
         if quality_assessment.get("noise_score", 1.0) < 0.7:
             suggestions.append("Reduce image noise (use better camera or lighting)")

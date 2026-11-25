@@ -6,10 +6,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.database import db, get_db_session
 from ..core.security import get_current_user
-from ..models.database import (ApiKey, Camera, Customer, Site, Staff,
-                               StaffFaceImage, Tenant, UserRole, Visit)
-from ..schemas import (TenantCreate, TenantResponse, TenantStatusUpdate,
-                       TenantUpdate)
+from ..models.database import (
+    ApiKey,
+    Camera,
+    Customer,
+    Site,
+    Staff,
+    StaffFaceImage,
+    Tenant,
+    UserRole,
+    Visit,
+)
+from ..schemas import TenantCreate, TenantResponse, TenantStatusUpdate, TenantUpdate
 
 router = APIRouter(prefix="/v1", tags=["Tenant Management"])
 
@@ -42,9 +50,7 @@ async def create_tenant(
         )
 
     # Check if tenant already exists
-    result = await db_session.execute(
-        select(Tenant).where(Tenant.tenant_id == tenant.tenant_id)
-    )
+    result = await db_session.execute(select(Tenant).where(Tenant.tenant_id == tenant.tenant_id))
     existing_tenant = result.scalar_one_or_none()
     if existing_tenant:
         raise HTTPException(
@@ -76,14 +82,10 @@ async def get_tenant(
             detail="Only system administrators can view tenants",
         )
 
-    result = await db_session.execute(
-        select(Tenant).where(Tenant.tenant_id == tenant_id)
-    )
+    result = await db_session.execute(select(Tenant).where(Tenant.tenant_id == tenant_id))
     tenant = result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
 
     return tenant
 
@@ -101,14 +103,10 @@ async def update_tenant(
             detail="Only system administrators can update tenants",
         )
 
-    result = await db_session.execute(
-        select(Tenant).where(Tenant.tenant_id == tenant_id)
-    )
+    result = await db_session.execute(select(Tenant).where(Tenant.tenant_id == tenant_id))
     tenant = result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
 
     # Update only provided fields
     update_data = tenant_update.dict(exclude_unset=True)
@@ -135,14 +133,10 @@ async def toggle_tenant_status(
             detail="Only system administrators can modify tenant status",
         )
 
-    result = await db_session.execute(
-        select(Tenant).where(Tenant.tenant_id == tenant_id)
-    )
+    result = await db_session.execute(select(Tenant).where(Tenant.tenant_id == tenant_id))
     tenant = result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
 
     # Update tenant status
     await db_session.execute(
@@ -168,21 +162,15 @@ async def delete_tenant(
             detail="Only system administrators can delete tenants",
         )
 
-    result = await db_session.execute(
-        select(Tenant).where(Tenant.tenant_id == tenant_id)
-    )
+    result = await db_session.execute(select(Tenant).where(Tenant.tenant_id == tenant_id))
     tenant = result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
 
     # Check if tenant has dependencies that prevent deletion
 
     # Check for sites
-    sites_result = await db_session.execute(
-        select(Site).where(Site.tenant_id == tenant_id)
-    )
+    sites_result = await db_session.execute(select(Site).where(Site.tenant_id == tenant_id))
     sites = sites_result.scalars().all()
 
     if sites:
@@ -215,9 +203,7 @@ async def delete_tenant(
 
     # Check for staff face images
     staff_face_images_result = await db_session.execute(
-        select(func.count(StaffFaceImage.image_id)).where(
-            StaffFaceImage.tenant_id == tenant_id
-        )
+        select(func.count(StaffFaceImage.image_id)).where(StaffFaceImage.tenant_id == tenant_id)
     )
     staff_face_images_count = staff_face_images_result.scalar()
 

@@ -3,10 +3,11 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Optional
 
-from common.enums.commands import CommandPriority, WorkerCommand
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from common.enums.commands import CommandPriority, WorkerCommand
 
 from ..core.database import get_db_session
 from ..core.security import get_current_user, get_current_user_for_stream
@@ -39,12 +40,8 @@ class CameraAssignmentResponse(BaseModel):
 class WorkerCommandRequest(BaseModel):
     command: str = Field(..., description="Command to send to worker")
     parameters: Optional[Dict[str, Any]] = Field(None, description="Command parameters")
-    priority: str = Field(
-        "normal", description="Command priority: low, normal, high, urgent"
-    )
-    timeout_minutes: Optional[int] = Field(
-        None, description="Command timeout in minutes"
-    )
+    priority: str = Field("normal", description="Command priority: low, normal, high, urgent")
+    timeout_minutes: Optional[int] = Field(None, description="Command timeout in minutes")
 
 
 class WorkerCommandResponse(BaseModel):
@@ -86,9 +83,7 @@ async def assign_camera_to_worker(
 
     # Only admins can assign cameras
     if current_user.role not in ["system_admin", "tenant_admin", "site_manager"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins can assign cameras to workers"
-        )
+        raise HTTPException(status_code=403, detail="Only admins can assign cameras to workers")
 
     # Check if worker exists in registry
     worker = worker_registry.get_worker(request.worker_id)
@@ -97,9 +92,7 @@ async def assign_camera_to_worker(
 
     # Verify worker belongs to current tenant
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     # Assign camera
     try:
@@ -120,9 +113,7 @@ async def assign_camera_to_worker(
                     "camera_name": camera.name,
                     "rtsp_url": camera.rtsp_url,
                     "device_index": camera.device_index,
-                    "camera_type": (
-                        camera.camera_type.value if camera.camera_type else "webcam"
-                    ),
+                    "camera_type": (camera.camera_type.value if camera.camera_type else "webcam"),
                 },
                 priority=CommandPriority.HIGH,
                 requested_by=current_user.sub,
@@ -158,9 +149,7 @@ async def release_camera_from_worker(
 
     # Only admins can release cameras
     if current_user.role not in ["system_admin", "tenant_admin", "site_manager"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins can release cameras from workers"
-        )
+        raise HTTPException(status_code=403, detail="Only admins can release cameras from workers")
 
     # Check if worker exists in registry
     worker = worker_registry.get_worker(worker_id)
@@ -169,9 +158,7 @@ async def release_camera_from_worker(
 
     # Verify worker belongs to current tenant
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     # Release camera
     try:
@@ -214,9 +201,7 @@ async def send_command_to_worker(
 
     # Only admins can send commands
     if current_user.role not in ["system_admin", "tenant_admin", "site_manager"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins can send commands to workers"
-        )
+        raise HTTPException(status_code=403, detail="Only admins can send commands to workers")
 
     # Check if worker exists in registry
     worker = worker_registry.get_worker(worker_id)
@@ -225,25 +210,19 @@ async def send_command_to_worker(
 
     # Verify worker belongs to current tenant
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     # Validate command
     try:
         command = WorkerCommand.from_string(request.command)
     except ValueError:
-        raise HTTPException(
-            status_code=400, detail=f"Invalid command: {request.command}"
-        )
+        raise HTTPException(status_code=400, detail=f"Invalid command: {request.command}")
 
     # Validate priority
     try:
         priority = CommandPriority[request.priority.upper()]
     except KeyError:
-        raise HTTPException(
-            status_code=400, detail=f"Invalid priority: {request.priority}"
-        )
+        raise HTTPException(status_code=400, detail=f"Invalid priority: {request.priority}")
 
     # Send command
     try:
@@ -280,9 +259,7 @@ async def list_camera_assignments(
     current_user = UserInfo(**current_user_dict)
 
     # Get assignments for current tenant
-    assignments = camera_delegation_service.list_assignments(
-        tenant_id=current_user.tenant_id
-    )
+    assignments = camera_delegation_service.list_assignments(tenant_id=current_user.tenant_id)
 
     # Convert to response format
     assignment_responses = {}
@@ -323,9 +300,7 @@ async def cleanup_stale_assignments(
 
     # Only admins can cleanup assignments
     if current_user.role not in ["system_admin", "tenant_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins can cleanup stale assignments"
-        )
+        raise HTTPException(status_code=403, detail="Only admins can cleanup stale assignments")
 
     try:
         cleaned_count = camera_delegation_service.cleanup_stale_assignments()
@@ -351,9 +326,7 @@ async def auto_assign_cameras(
 
     # Only admins can trigger auto-assignment
     if current_user.role not in ["system_admin", "tenant_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only admins can trigger auto-assignment"
-        )
+        raise HTTPException(status_code=403, detail="Only admins can trigger auto-assignment")
 
     try:
         assigned_count = await camera_delegation_service.reassign_cameras_automatically(
@@ -387,9 +360,7 @@ async def get_worker_commands(
 
     # Verify worker belongs to current tenant
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     try:
         commands = worker_command_service.get_worker_commands(
@@ -430,9 +401,7 @@ async def get_pending_commands_for_worker(
 
     # Verify worker belongs to current tenant
     if worker.tenant_id != current_user.tenant_id:
-        raise HTTPException(
-            status_code=403, detail="Worker belongs to different tenant"
-        )
+        raise HTTPException(status_code=403, detail="Worker belongs to different tenant")
 
     try:
         commands = worker_command_service.get_pending_commands(worker_id, limit=limit)
@@ -459,9 +428,7 @@ async def acknowledge_command(
 
     # Only workers can acknowledge commands
     if current_user.role not in ["worker", "system_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only workers can acknowledge commands"
-        )
+        raise HTTPException(status_code=403, detail="Only workers can acknowledge commands")
 
     try:
         success = worker_command_service.acknowledge_command(command_id, worker_id)
@@ -492,9 +459,7 @@ async def complete_command(
 
     # Only workers can complete commands
     if current_user.role not in ["worker", "system_admin"]:
-        raise HTTPException(
-            status_code=403, detail="Only workers can complete commands"
-        )
+        raise HTTPException(status_code=403, detail="Only workers can complete commands")
 
     try:
         success = worker_command_service.complete_command(
@@ -563,13 +528,8 @@ async def get_worker_recent_logs(
     current_user = UserInfo(**current_user_dict)
 
     # Only admins and the worker itself can access logs
-    if (
-        current_user.role not in ["system_admin", "tenant_admin"]
-        and current_user.sub != "worker"
-    ):
-        raise HTTPException(
-            status_code=403, detail="Only admins or workers can access logs"
-        )
+    if current_user.role not in ["system_admin", "tenant_admin"] and current_user.sub != "worker":
+        raise HTTPException(status_code=403, detail="Only admins or workers can access logs")
 
     raise HTTPException(
         status_code=410,
@@ -591,13 +551,8 @@ async def stream_worker_logs(
     current_user = UserInfo(**current_user_dict)
 
     # Only admins and the worker itself can access logs
-    if (
-        current_user.role not in ["system_admin", "tenant_admin"]
-        and current_user.sub != "worker"
-    ):
-        raise HTTPException(
-            status_code=403, detail="Only admins or workers can access logs"
-        )
+    if current_user.role not in ["system_admin", "tenant_admin"] and current_user.sub != "worker":
+        raise HTTPException(status_code=403, detail="Only admins or workers can access logs")
 
     raise HTTPException(
         status_code=410,

@@ -198,9 +198,7 @@ class WorkerRegistry:
                         worker.camera_id = camera_id
                         worker.status = WorkerStatus.IDLE
                         worker.last_heartbeat = datetime.utcnow()
-                        worker.registration_time = (
-                            datetime.utcnow()
-                        )  # Reset registration time
+                        worker.registration_time = datetime.utcnow()  # Reset registration time
 
                         await self._notify_callbacks("worker_updated", worker)
                         logger.info(
@@ -221,9 +219,7 @@ class WorkerRegistry:
                         worker.camera_id = camera_id
                         worker.status = WorkerStatus.IDLE
                         worker.last_heartbeat = datetime.utcnow()
-                        worker.registration_time = (
-                            datetime.utcnow()
-                        )  # Reset registration time
+                        worker.registration_time = datetime.utcnow()  # Reset registration time
 
                         await self._notify_callbacks("worker_updated", worker)
                         logger.info(
@@ -293,13 +289,10 @@ class WorkerRegistry:
         # Auto-assign camera if worker has site_id and db_session is available
         if site_id and db_session:
             try:
-                logger.info(
-                    f"Attempting auto-assignment for worker {worker_id} in site {site_id}"
-                )
+                logger.info(f"Attempting auto-assignment for worker {worker_id} in site {site_id}")
 
                 # Import here to avoid circular import
-                from .camera_delegation_service import \
-                    camera_delegation_service
+                from .camera_delegation_service import camera_delegation_service
 
                 camera = await camera_delegation_service.assign_camera_to_worker(
                     db=db_session,
@@ -317,18 +310,14 @@ class WorkerRegistry:
                         f"No available cameras in site {site_id} for new worker {worker_id}"
                     )
             except Exception as e:
-                logger.error(
-                    f"Failed to auto-assign camera to new worker {worker_id}: {e}"
-                )
+                logger.error(f"Failed to auto-assign camera to new worker {worker_id}: {e}")
         else:
             logger.info(
                 f"Skipping auto-assignment for worker {worker_id}: site_id={site_id}, db_session={db_session is not None}"
             )
 
         await self._notify_callbacks("worker_registered", worker)
-        logger.info(
-            f"Worker {worker_id} ({hostname}) registered for tenant {tenant_id}"
-        )
+        logger.info(f"Worker {worker_id} ({hostname}) registered for tenant {tenant_id}")
         return worker
 
     async def update_worker_heartbeat(
@@ -353,14 +342,10 @@ class WorkerRegistry:
 
         old_status = worker.status
         old_streaming_info = (
-            worker.capabilities.get("active_camera_streams", [])
-            if worker.capabilities
-            else []
+            worker.capabilities.get("active_camera_streams", []) if worker.capabilities else []
         )
         old_processing_info = (
-            worker.capabilities.get("active_camera_processing", [])
-            if worker.capabilities
-            else []
+            worker.capabilities.get("active_camera_processing", []) if worker.capabilities else []
         )
 
         worker.update_heartbeat(
@@ -453,9 +438,7 @@ class WorkerRegistry:
                 timeout=5.0,  # 5 second timeout
             )
         except asyncio.TimeoutError:
-            logger.warning(
-                f"Camera status broadcast timed out for worker {worker.worker_id}"
-            )
+            logger.warning(f"Camera status broadcast timed out for worker {worker.worker_id}")
         except Exception as e:
             logger.error(f"Failed to broadcast camera status changes: {e}")
 
@@ -490,9 +473,7 @@ class WorkerRegistry:
                     try:
                         camera_int_ids.append(int(camera_id_str))
                     except ValueError:
-                        logger.warning(
-                            f"Invalid camera_id in worker capabilities: {camera_id_str}"
-                        )
+                        logger.warning(f"Invalid camera_id in worker capabilities: {camera_id_str}")
                         continue
 
                 if not camera_int_ids:
@@ -539,9 +520,7 @@ class WorkerRegistry:
         """Handle results from broadcast tasks to prevent unhandled exceptions"""
         try:
             if task.exception():
-                logger.error(
-                    f"Broadcast task failed with exception: {task.exception()}"
-                )
+                logger.error(f"Broadcast task failed with exception: {task.exception()}")
             else:
                 logger.debug("Broadcast task completed successfully")
         except Exception as e:
@@ -552,9 +531,7 @@ class WorkerRegistry:
         """Get worker by ID"""
         return self.workers.get(worker_id)
 
-    def get_worker_by_hostname(
-        self, tenant_id: str, hostname: str
-    ) -> Optional[WorkerInfo]:
+    def get_worker_by_hostname(self, tenant_id: str, hostname: str) -> Optional[WorkerInfo]:
         """Get first worker by hostname (for backward compatibility)"""
         if tenant_id not in self.worker_by_hostname:
             return None
@@ -564,9 +541,7 @@ class WorkerRegistry:
             return self.workers.get(worker_ids[0])  # Return first worker
         return None
 
-    def get_workers_by_hostname(
-        self, tenant_id: str, hostname: str
-    ) -> List[WorkerInfo]:
+    def get_workers_by_hostname(self, tenant_id: str, hostname: str) -> List[WorkerInfo]:
         """Get all workers by hostname"""
         if tenant_id not in self.worker_by_hostname:
             return []
@@ -604,9 +579,7 @@ class WorkerRegistry:
 
         # Filter offline workers
         if not include_offline:
-            workers = [
-                w for w in workers if w.status != WorkerStatus.OFFLINE and w.is_healthy
-            ]
+            workers = [w for w in workers if w.status != WorkerStatus.OFFLINE and w.is_healthy]
 
         # Sort by last heartbeat (most recent first)
         workers.sort(key=lambda w: w.last_heartbeat, reverse=True)
@@ -624,26 +597,17 @@ class WorkerRegistry:
         if worker.camera_id:
             try:
                 # Import here to avoid circular import
-                from .camera_delegation_service import \
-                    camera_delegation_service
+                from .camera_delegation_service import camera_delegation_service
 
-                camera_id = camera_delegation_service.release_camera_from_worker(
-                    worker_id
-                )
+                camera_id = camera_delegation_service.release_camera_from_worker(worker_id)
                 if camera_id:
-                    logger.info(
-                        f"Released camera {camera_id} from removed worker {worker_id}"
-                    )
+                    logger.info(f"Released camera {camera_id} from removed worker {worker_id}")
             except Exception as e:
-                logger.error(
-                    f"Failed to release camera from removed worker {worker_id}: {e}"
-                )
+                logger.error(f"Failed to release camera from removed worker {worker_id}: {e}")
 
         # Remove from hostname index
         if worker.tenant_id in self.worker_by_hostname:
-            for hostname, worker_ids in self.worker_by_hostname[
-                worker.tenant_id
-            ].items():
+            for hostname, worker_ids in self.worker_by_hostname[worker.tenant_id].items():
                 if worker_id in worker_ids:
                     worker_ids.remove(worker_id)
 
@@ -711,9 +675,7 @@ class WorkerRegistry:
             1 for w in workers if w.status == WorkerStatus.OFFLINE or not w.is_healthy
         )
         error_count = sum(1 for w in workers if w.status == WorkerStatus.ERROR)
-        processing_count = sum(
-            1 for w in workers if w.status == WorkerStatus.PROCESSING
-        )
+        processing_count = sum(1 for w in workers if w.status == WorkerStatus.PROCESSING)
 
         return {
             "total_count": total_count,

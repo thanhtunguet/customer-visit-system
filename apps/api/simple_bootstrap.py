@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Simple bootstrap using sqlite3-style approach"""
+
 import hashlib
 import sys
 from datetime import datetime

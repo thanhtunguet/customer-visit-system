@@ -5,9 +5,10 @@ import logging
 from datetime import datetime, timedelta
 from typing import Dict, Optional
 
-from common.enums.worker import WorkerStatus
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from common.enums.worker import WorkerStatus
 
 from ..models.database import Camera
 from .worker_registry import worker_registry
@@ -24,9 +25,7 @@ class CameraDelegationService:
         self.cleanup_task: Optional[asyncio.Task] = None
         self.auto_assign_task: Optional[asyncio.Task] = None
         self.cleanup_interval = 60  # seconds - check every minute
-        self.auto_assign_interval = (
-            30  # seconds - check for auto-assignments every 30 seconds
-        )
+        self.auto_assign_interval = 30  # seconds - check for auto-assignments every 30 seconds
 
     async def assign_camera_to_worker(
         self, db: AsyncSession, tenant_id: str, worker_id: str, site_id: int
@@ -36,8 +35,7 @@ class CameraDelegationService:
         Only one camera per worker, and one worker per camera.
         """
         # Import structured logging
-        from ..core.correlation import (get_or_create_correlation_id,
-                                        get_structured_logger)
+        from ..core.correlation import get_or_create_correlation_id, get_structured_logger
 
         struct_logger = get_structured_logger(__name__)
         correlation_id = get_or_create_correlation_id()
@@ -94,9 +92,7 @@ class CameraDelegationService:
                 reason="worker_already_assigned",
                 correlation_id=correlation_id,
             )
-            logger.info(
-                f"Worker {worker_id} already has camera {current_camera_id} assigned"
-            )
+            logger.info(f"Worker {worker_id} already has camera {current_camera_id} assigned")
             # Return the currently assigned camera
             result = await db.execute(
                 select(Camera).where(
@@ -143,9 +139,7 @@ class CameraDelegationService:
                 assigned_worker=assigned_worker,
                 correlation_id=correlation_id,
             )
-            logger.info(
-                f"  Camera {cam.camera_id}: {cam.name} (assigned: {is_assigned})"
-            )
+            logger.info(f"  Camera {cam.camera_id}: {cam.name} (assigned: {is_assigned})")
 
         if not available_cameras:
             struct_logger.warning(
@@ -155,9 +149,7 @@ class CameraDelegationService:
                 reason="no_cameras_in_site",
                 correlation_id=correlation_id,
             )
-            logger.info(
-                f"No cameras available in site {site_id} for tenant {tenant_id}"
-            )
+            logger.info(f"No cameras available in site {site_id} for tenant {tenant_id}")
             return None
 
         # Find cameras that are not assigned to any worker
@@ -175,16 +167,13 @@ class CameraDelegationService:
                     worker_id=worker_id,
                     camera_id=camera.camera_id,
                     camera_name=camera.name,
-                    camera_type=(
-                        camera.camera_type.value if camera.camera_type else "webcam"
-                    ),
+                    camera_type=(camera.camera_type.value if camera.camera_type else "webcam"),
                     correlation_id=correlation_id,
                 )
 
                 # Send ASSIGN_CAMERA command to worker to start processing
                 try:
-                    from common.enums.commands import (CommandPriority,
-                                                       WorkerCommand)
+                    from common.enums.commands import CommandPriority, WorkerCommand
 
                     from .worker_command_service import worker_command_service
 
@@ -197,9 +186,7 @@ class CameraDelegationService:
                             "rtsp_url": camera.rtsp_url,
                             "device_index": camera.device_index,
                             "camera_type": (
-                                camera.camera_type.value
-                                if camera.camera_type
-                                else "webcam"
+                                camera.camera_type.value if camera.camera_type else "webcam"
                             ),
                             "correlation_id": correlation_id,
                         },
@@ -223,8 +210,7 @@ class CameraDelegationService:
                     try:
                         from datetime import datetime
 
-                        from .camera_status_broadcaster import \
-                            camera_status_broadcaster
+                        from .camera_status_broadcaster import camera_status_broadcaster
 
                         status_data = {
                             "camera_id": camera.camera_id,
@@ -269,9 +255,7 @@ class CameraDelegationService:
                         error=str(e),
                         correlation_id=correlation_id,
                     )
-                    logger.error(
-                        f"Failed to send ASSIGN_CAMERA command to worker {worker_id}: {e}"
-                    )
+                    logger.error(f"Failed to send ASSIGN_CAMERA command to worker {worker_id}: {e}")
 
                 logger.info(f"Assigned camera {camera.camera_id} to worker {worker_id}")
                 return camera
@@ -367,20 +351,14 @@ class CameraDelegationService:
 
         return cleanup_count
 
-    async def reassign_cameras_automatically(
-        self, db: AsyncSession, tenant_id: str
-    ) -> int:
+    async def reassign_cameras_automatically(self, db: AsyncSession, tenant_id: str) -> int:
         """Automatically assign cameras to idle workers that don't have assignments"""
         assignments_made = 0
 
         # Get all idle workers without camera assignments
-        idle_workers = worker_registry.list_workers(
-            tenant_id=tenant_id, status=WorkerStatus.IDLE
-        )
+        idle_workers = worker_registry.list_workers(tenant_id=tenant_id, status=WorkerStatus.IDLE)
         unassigned_workers = [
-            w
-            for w in idle_workers
-            if w.worker_id not in self.worker_cameras and w.site_id
+            w for w in idle_workers if w.worker_id not in self.worker_cameras and w.site_id
         ]
 
         for worker in unassigned_workers:
@@ -474,9 +452,7 @@ class CameraDelegationService:
                                     f"Auto-assigned {assigned_count} cameras for tenant {tenant_id}"
                                 )
                         except Exception as e:
-                            logger.error(
-                                f"Error in auto-assignment for tenant {tenant_id}: {e}"
-                            )
+                            logger.error(f"Error in auto-assignment for tenant {tenant_id}: {e}")
 
                     if total_assigned > 0:
                         logger.info(

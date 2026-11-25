@@ -22,9 +22,7 @@ class TokenRequest(BaseModel):
 
 
 class ViewSwitchRequest(BaseModel):
-    target_tenant_id: Optional[str] = (
-        None  # None for global view, string for tenant view
-    )
+    target_tenant_id: Optional[str] = None  # None for global view, string for tenant view
 
 
 class TokenResponse(BaseModel):

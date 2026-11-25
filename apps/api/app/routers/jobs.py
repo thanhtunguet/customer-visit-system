@@ -9,8 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
 from ..core.security import get_current_user
-from ..services.background_jobs import (BackgroundJob, JobStatus,
-                                        background_job_service)
+from ..services.background_jobs import BackgroundJob, JobStatus, background_job_service
 
 router = APIRouter(prefix="/v1", tags=["Background Jobs"])
 logger = logging.getLogger(__name__)
@@ -58,9 +57,7 @@ async def get_job_status(job_id: str, user: dict = Depends(get_current_user)):
     job = background_job_service.get_job_status(job_id)
 
     if not job:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Job not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
 
     # Ensure user can only see jobs from their tenant
     if job.tenant_id != user["tenant_id"]:
@@ -90,9 +87,7 @@ async def list_jobs(
     # Sort by created_at descending (newest first)
     jobs.sort(key=lambda x: x.created_at, reverse=True)
 
-    return JobListResponse(
-        jobs=[_job_to_response(job) for job in jobs], total=len(jobs)
-    )
+    return JobListResponse(jobs=[_job_to_response(job) for job in jobs], total=len(jobs))
 
 
 @router.post("/jobs/{job_id}/cancel")
@@ -101,9 +96,7 @@ async def cancel_job(job_id: str, user: dict = Depends(get_current_user)):
     job = background_job_service.get_job_status(job_id)
 
     if not job:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Job not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
 
     # Ensure user can only cancel jobs from their tenant
     if job.tenant_id != user["tenant_id"]:
@@ -128,9 +121,7 @@ async def delete_job(job_id: str, user: dict = Depends(get_current_user)):
     job = background_job_service.get_job_status(job_id)
 
     if not job:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Job not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
 
     # Ensure user can only delete jobs from their tenant
     if job.tenant_id != user["tenant_id"]:
@@ -153,9 +144,7 @@ async def delete_job(job_id: str, user: dict = Depends(get_current_user)):
 
 
 @router.post("/jobs/cleanup")
-async def cleanup_old_jobs(
-    max_age_hours: int = 24, user: dict = Depends(get_current_user)
-):
+async def cleanup_old_jobs(max_age_hours: int = 24, user: dict = Depends(get_current_user)):
     """Clean up old completed jobs (admin operation)"""
     # For now, allow any authenticated user to cleanup old jobs
     # In production, you might want to restrict this to admins only
